@@ -291,6 +291,9 @@ cancelBtn.addEventListener("click", function() {
     editingTransactionId = null;
     currentType = "";
 
+    // Rebuild the list only after the shared form is back in its home location.
+    displayTransactions();
+
 });
 
 
@@ -976,6 +979,14 @@ function updateCategoryFilter() {
 // =====================================================
 
 function displayTransactions() {
+
+    // A background refresh must not destroy the card containing the active editor.
+    if (
+        editingTransactionId !== null &&
+        transactionForm.classList.contains("inline-edit-form")
+    ) {
+        return;
+    }
 
     transactionList.innerHTML = "";
 
