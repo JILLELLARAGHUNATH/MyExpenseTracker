@@ -68,9 +68,6 @@ const exportBackupBtn = document.getElementById("exportBackup");
 const importBackupBtn = document.getElementById("importBackup");
 const backupFileInput = document.getElementById("backupFile");
 
-const connectGoogleDriveBtn =
-    document.getElementById("connectGoogleDrive");
-
 const syncGoogleDriveBtn =
     document.getElementById("syncGoogleDrive");
 
@@ -1634,10 +1631,6 @@ async function handleGoogleCredential(response) {
         // Enable the dashboard.
         syncGoogleDriveBtn.disabled = false;
 
-        if (connectGoogleDriveBtn) {
-            connectGoogleDriveBtn.disabled = false;
-        }
-
         loginStatus.textContent = "";
 
         // Load this account's transactions.
@@ -1724,6 +1717,15 @@ async function initializeGoogleSignIn() {
 
 function logoutUser() {
 
+    // Do not allow an account switch while cloud data is being written.
+    if (syncInProgress) {
+        alert(
+            "Google Drive synchronization is still running. " +
+            "Please wait for it to finish before logging out."
+        );
+        return;
+    }
+
     const confirmLogout = confirm(
         "Are you sure you want to log out?"
     );
@@ -1769,10 +1771,6 @@ function logoutUser() {
 
     // Disable sync until another account signs in.
     syncGoogleDriveBtn.disabled = true;
-
-    if (connectGoogleDriveBtn) {
-        connectGoogleDriveBtn.disabled = true;
-    }
 
     // Clear the Google sign-in selection.
     if (
@@ -2450,7 +2448,10 @@ if (!currentUser || !currentUser.sub) {
 
         syncInProgress = false;
 
-        syncGoogleDriveBtn.disabled = false;
+        // Keep synchronization disabled after logout.
+        syncGoogleDriveBtn.disabled = !(
+            currentUser && currentUser.sub
+        );
 
     }
 
@@ -2518,14 +2519,7 @@ function scheduleCloudSync() {
 // 38. CONNECT GOOGLE DRIVE BUTTON
 // =====================================================
 
-// Google Drive authorization is now handled during
-// the Google sign-in process.
-
-if (connectGoogleDriveBtn) {
-
-    connectGoogleDriveBtn.disabled = true;
-
-}
+// Google Drive authorization is handled during sign-in.
 
 // =====================================================
 // 39. SYNC NOW BUTTON
@@ -2583,10 +2577,6 @@ async function startApplication() {
 
         // Disable dashboard synchronization until login.
         syncGoogleDriveBtn.disabled = true;
-
-        if (connectGoogleDriveBtn) {
-            connectGoogleDriveBtn.disabled = true;
-        }
 
         // Clear any previous account information.
         currentUser = null;

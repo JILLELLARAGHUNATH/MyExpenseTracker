@@ -42,15 +42,20 @@ module.exports = async (req, res) => {
             user.iss === "https://accounts.google.com";
 
         const validAudience = user.aud === CLIENT_ID;
-        const validEmail = user.email_verified === "true";
-        const validExpiry = Number(user.exp) > Math.floor(Date.now() / 1000);
+        const validEmail =
+            user.email_verified === true ||
+            user.email_verified === "true";
+
+        const validExpiry =
+            Number(user.exp) > Math.floor(Date.now() / 1000);
 
         if (
             !validIssuer ||
             !validAudience ||
             !validEmail ||
             !validExpiry ||
-            !user.sub
+            !user.sub ||
+            !user.email
         ) {
             return res.status(401).json({
                 success: false,
