@@ -1551,123 +1551,53 @@ function waitForGoogleLibrary() {
  // =====================================================
 
 async function handleGoogleCredential(response) {
-
     loginStatus.textContent = "Verifying your Google account...";
 
     try {
-
-        googleIdToken = response.credential;
-
-        // Verify the Google ID token through our Vercel backend.
         const verificationResponse = await fetch("/api/verify-google", {
-
             method: "POST",
-
-            headers: {
-                "Content-Type": "application/json"
-            },
-
-            body: JSON.stringify({
-                credential: googleIdToken
-            })
-
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ credential: response.credential })
         });
-
         const verificationData = await verificationResponse.json();
-
         if (!verificationResponse.ok || !verificationData.success) {
-
-            throw new Error(
-                verificationData.message || "Google account verification failed."
-            );
-
+            throw new Error(verificationData.message || "Google account verification failed.");
         }
 
         currentUser = verificationData.user;
-
-        loginStatus.textContent = "Connecting to your Google Drive...";
-
-        // Request Drive authorization.
-        await requestGoogleAccessToken("");
-
-        // Confirm that the Drive token belongs to the same Google account.
-        const userInfoResponse = await fetch(
-            "https://www.googleapis.com/oauth2/v3/userinfo",
-            {
-                headers: {
-                    Authorization: "Bearer " + googleAccessToken
-                }
-            }
-        );
-
-        if (!userInfoResponse.ok) {
-
-            throw new Error("Unable to verify your Google Drive account.");
-
-        }
-
-        const driveUser = await userInfoResponse.json();
-
-        if (driveUser.sub !== currentUser.sub) {
-
-            throw new Error(
-                "The Google Drive account does not match your signed-in account."
-            );
-
-        }
-
-        // Open this account's private database.
-        await openDatabase();
-
-        // Migrate old records only for the original account.
-        await migrateOriginalAccountData();
-
-        // Display the signed-in account.
-        accountEmail.textContent = currentUser.email;
-
-        loginScreen.classList.add("hidden");
-        dashboardScreen.classList.remove("hidden");
-
-        // Enable the dashboard.
-        syncGoogleDriveBtn.disabled = false;
-
-        loginStatus.textContent = "";
-
-        // Load this account's transactions.
-        await loadTransactions();
-
-        setSyncStatus("Google Drive connected. Synchronizing...");
-
-        // Download/merge this account's cloud records.
-        await syncWithGoogleDrive(false);
-
-        console.log("Signed in successfully:", currentUser.email);
-
-    } catch(error) {
-
-        console.error("Google sign-in error:", error);
-
-        currentUser = null;
         googleIdToken = null;
         googleAccessToken = null;
         tokenExpiresAt = 0;
         cloudFileId = null;
 
+        await openDatabase();
+        await migrateOriginalAccountData();
+        await loadTransactions();
+
+        accountEmail.textContent = currentUser.email;
+        loginScreen.classList.add("hidden");
+        dashboardScreen.classList.remove("hidden");
+        syncGoogleDriveBtn.disabled = false;
+        loginStatus.textContent = "";
+        setSyncStatus("Signed in. Click Sync Now when you want to connect Google Drive.");
+        console.log("Signed in successfully:", currentUser.email);
+    } catch (error) {
+        console.error("Google sign-in error:", error);
+        currentUser = null;
+        googleIdToken = null;
+        googleAccessToken = null;
+        tokenExpiresAt = 0;
+        cloudFileId = null;
         if (database) {
             database.close();
             database = null;
             currentDatabaseName = null;
         }
-
         loginScreen.classList.remove("hidden");
         dashboardScreen.classList.add("hidden");
-
         loginStatus.textContent = error.message;
-
     }
-
 }
-
 
 // Initialize the Google sign-in button.
 async function initializeGoogleSignIn() {
@@ -1682,39 +1612,11 @@ async function initializeGoogleSignIn() {
 
             callback: handleGoogleCredential,
 
-            auto_select: true
+            auto_select: false
 
         });
 
-        // Render the manual sign-in button before requesting automatic sign-in.
-        google.accounts.id.renderButton(
-            googleSignInButton,
-            {
-                theme: "filled_black",
-                size: "large",
-                shape: "rectangular",
-                text: "signin_with",
-                width: 300
-            }
-        );
-
-        // Attempt to restore the previously authorized Google account.
-        // Keep the manual button available if automatic sign-in is unavailable.
-        google.accounts.id.prompt(function(notification) {
-            if (notification.isNotDisplayed()) {
-                console.warn(
-                    "Google One Tap was not displayed:",
-                    notification.getNotDisplayedReason()
-                );
-            } else if (notification.isSkippedMoment()) {
-                console.warn(
-                    "Google One Tap was skipped:",
-                    notification.getSkippedReason()
-                );
-            }
-        });
-
-        loginStatus.textContent = "Sign in with your Google account.";
+        // Use only the manual Google button. Drive authorization is requested separately by Sync Now.`r`n        google.accounts.id.renderButton(googleSignInButton, {`r`n            theme: "filled_black",`r`n            size: "large",`r`n            shape: "rectangular",`r`n            text: "signin_with",`r`n            width: 300`r`n        });`r`n`r`n        loginStatus.textContent = "Sign in with your Google account.";
 
         console.log("Google sign-in initialized.");
 
@@ -1751,7 +1653,7 @@ function logoutUser() {
         return;
     }
 
-    // Stop pending automatic synchronization.
+    // Revoke the server-managed login session. (Cookie is HttpOnly.)`r`n    fetch("/api/session", { method: "DELETE" }).catch(function(error) {`r`n        console.error("Unable to clear server session:", error);`r`n    });`r`n`r`n    // Stop pending automatic synchronization.
     clearTimeout(syncTimer);
     syncTimer = null;
 
@@ -2585,39 +2487,49 @@ window.addEventListener("offline", function() {
 // =====================================================
 
 async function startApplication() {
-
     try {
-
-        // Show login while Google checks whether the previous session can be restored.
-        loginScreen.classList.remove("hidden");
+        loginScreen.classList.add("hidden");
         dashboardScreen.classList.add("hidden");
-
-        // Disable dashboard synchronization until login.
         syncGoogleDriveBtn.disabled = true;
 
-        // Clear any previous account information.
         currentUser = null;
         googleIdToken = null;
         googleAccessToken = null;
         tokenExpiresAt = 0;
         cloudFileId = null;
-
         transactions = [];
 
-        // Initialize Google sign-in.
+        // Restore the signed-in account from the secure HttpOnly session cookie.
+        try {
+            const sessionResponse = await fetch("/api/session", { credentials: "same-origin" });
+            if (sessionResponse.ok) {
+                const sessionData = await sessionResponse.json();
+                if (sessionData.success && sessionData.user) {
+                    currentUser = sessionData.user;
+                    await openDatabase();
+                    await migrateOriginalAccountData();
+                    await loadTransactions();
+                    accountEmail.textContent = currentUser.email;
+                    dashboardScreen.classList.remove("hidden");
+                    syncGoogleDriveBtn.disabled = false;
+                    setSyncStatus("Session restored. Click Sync Now to connect Google Drive.");
+                    console.log("Login session restored:", currentUser.email);
+                    return;
+                }
+            }
+        } catch (sessionError) {
+            console.warn("Could not restore login session:", sessionError);
+        }
+
+        currentUser = null;
+        loginScreen.classList.remove("hidden");
         await initializeGoogleSignIn();
-
         console.log("Expense Tracker is ready. Please sign in.");
-
-    } catch(error) {
-
+    } catch (error) {
         console.error("Application startup error:", error);
-
-        loginStatus.textContent =
-            "Unable to start the application: " + error.message;
-
+        loginScreen.classList.remove("hidden");
+        loginStatus.textContent = "Unable to start the application: " + error.message;
     }
-
 }
 
 startApplication();
