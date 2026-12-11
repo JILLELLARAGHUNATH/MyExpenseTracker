@@ -431,37 +431,52 @@ async function migrateOriginalAccountData() {
 
     try {
 
-        if (
-            !legacyDb.objectStoreNames.contains("transactions") ||
-            !legacyDb.objectStoreNames.contains("syncMetadata")
-        ) {
-            throw new Error("Original database structure is invalid.");
+        // Older versions of the app may have only a transactions store.
+        // If the database has no transactions store, there is no legacy data
+        // to migrate; do not block sign-in or modify the original database.
+        if (!legacyDb.objectStoreNames.contains("transactions")) {
+            console.log("No legacy transactions store found; skipping migration.");
+            await new Promise(function(resolve, reject) {
+                const tx = newDb.transaction(["syncMetadata"], "readwrite");
+                tx.objectStore("syncMetadata").put({
+                    key: "legacyMigrationV1",
+                    value: true
+                });
+                tx.oncomplete = resolve;
+                tx.onerror = function() { reject(tx.error); };
+                tx.onabort = function() { reject(tx.error || new Error("Migration marker could not be saved.")); };
+            });
+            return;
         }
 
-        // Read original transactions and metadata.
+        // Read original transactions. Deletion metadata was introduced later,
+        // so treat a missing syncMetadata store as an empty deletion map.
         const legacyData = await new Promise(function(resolve, reject) {
-
-            const tx = legacyDb.transaction(
-                ["transactions", "syncMetadata"],
-                "readonly"
-            );
+            const hasLegacyMetadata =
+                legacyDb.objectStoreNames.contains("syncMetadata");
+            const storeNames = hasLegacyMetadata
+                ? ["transactions", "syncMetadata"]
+                : ["transactions"];
+            const tx = legacyDb.transaction(storeNames, "readonly");
 
             const transactionRequest =
                 tx.objectStore("transactions").getAll();
 
-            const metadataRequest =
-                tx.objectStore("syncMetadata").get("deletedIds");
-
-            let oldTransactions;
-            let oldDeletedIds;
+            let oldTransactions = [];
+            let oldDeletedIds = {};
 
             transactionRequest.onsuccess = function() {
-                oldTransactions = transactionRequest.result || {};
+                oldTransactions = transactionRequest.result || [];
             };
 
-            metadataRequest.onsuccess = function() {
-                oldDeletedIds = metadataRequest.result?.value || {};
-            };
+            if (hasLegacyMetadata) {
+                const metadataRequest =
+                    tx.objectStore("syncMetadata").get("deletedIds");
+
+                metadataRequest.onsuccess = function() {
+                    oldDeletedIds = metadataRequest.result?.value || {};
+                };
+            }
 
             tx.oncomplete = function() {
                 resolve({
@@ -473,7 +488,6 @@ async function migrateOriginalAccountData() {
             tx.onerror = function() {
                 reject(tx.error);
             };
-
         });
 
         // Copy the original data into the new account database.
