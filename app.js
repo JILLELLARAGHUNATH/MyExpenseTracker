@@ -106,6 +106,8 @@ const typeFilter = document.getElementById("typeFilter");
 const categoryFilter = document.getElementById("categoryFilter");
 const monthFilter = document.getElementById("monthFilter");
 const clearFiltersBtn = document.getElementById("clearFilters");
+const toggleFiltersBtn = document.getElementById("toggleFilters");
+const transactionFilters = document.getElementById("transactionFilters");
 
 const expenseChartCanvas = document.getElementById("expenseChart");
 const chartMessage = document.getElementById("chartMessage");
@@ -1389,6 +1391,18 @@ function escapeHTML(value) {
 // 22. FILTER EVENTS
 // =====================================================
 
+
+// Expand/collapse transaction filters on demand.
+toggleFiltersBtn.addEventListener("click", function() {
+    const isOpening = transactionFilters.hidden;
+    transactionFilters.hidden = !isOpening;
+    toggleFiltersBtn.classList.toggle("active", isOpening);
+    toggleFiltersBtn.setAttribute("aria-expanded", String(isOpening));
+    toggleFiltersBtn.setAttribute(
+        "aria-label",
+        isOpening ? "Close transaction filters" : "Open transaction filters"
+    );
+});
 searchInput.addEventListener("input", displayTransactions);
 typeFilter.addEventListener("change", displayTransactions);
 categoryFilter.addEventListener("change", displayTransactions);

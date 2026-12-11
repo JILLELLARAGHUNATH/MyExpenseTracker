@@ -819,3 +819,38 @@ footer {
         text-align: left;
     }
 }
+
+/* Compact transaction heading with expandable filters */
+.transaction-section-heading {
+    margin-bottom: 14px;
+}
+.transaction-heading-text {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+.filter-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 40px;
+    padding: 9px 12px;
+    border: 1px solid #dbeafe;
+    border-radius: 11px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    white-space: nowrap;
+}
+.filter-toggle-btn .ui-icon {
+    width: 18px;
+    height: 18px;
+}
+.filter-toggle-btn.active {
+    background: #dbeafe;
+    border-color: #93c5fd;
+}
+.filter-container[hidden] {
+    display: none !important;
+}

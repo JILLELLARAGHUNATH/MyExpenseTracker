@@ -224,18 +224,23 @@
             <!-- Transactions -->
             <section id="transactionsSection" class="transactions">
 
-                <div class="section-heading">
-
-                    <h2>Recent Transactions</h2>
-
-                    <span id="transactionCount">0 records</span>
-
+                <div class="section-heading transaction-section-heading">
+                    <div class="transaction-heading-text">
+                        <h2>Recent Transactions</h2>
+                        <span id="transactionCount">0 records</span>
+                    </div>
+                    <button type="button" id="toggleFilters" class="filter-toggle-btn"
+                        aria-label="Open transaction filters" aria-expanded="false"
+                        aria-controls="transactionFilters">
+                        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M4 6h16M7 12h10m-7 6h4"/>
+                        </svg>
+                        <span>Filters</span>
+                    </button>
                 </div>
 
-
                 <!-- Transaction Filters -->
-                <p class="filter-caption">Search and narrow your transactions</p>
-                <div class="filter-container">
+                <div class="filter-container" id="transactionFilters" hidden>
 
                     <input
                         type="text"
