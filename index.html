@@ -1,0 +1,410 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#111827">
+
+    <title>My Expense Tracker</title>
+
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="manifest" href="manifest.json">
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Google Identity Services -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+
+    <!-- Application JavaScript -->
+    <script src="app.js" defer></script>
+</head>
+
+<body>
+
+    <!-- =========================================
+         GOOGLE LOGIN SCREEN
+    ========================================== -->
+
+    <main id="loginScreen" class="login-screen">
+
+        <div class="login-card">
+
+            <div class="login-logo">₹</div>
+
+            <h1>My Expense Tracker</h1>
+
+            <h2>Welcome Back</h2>
+
+            <p>
+                Sign in with your Google account
+                to manage your personal finances.
+            </p>
+
+            <!-- Google Sign-In Button -->
+            <div id="googleSignInButton"></div>
+
+            <p id="loginStatus" class="login-status" role="status">
+                Please sign in to continue.
+            </p>
+
+            <div class="login-footer">
+                Your financial data is private to your account.
+            </div>
+
+        </div>
+
+    </main>
+
+
+    <!-- =========================================
+         PERSONAL EXPENSE DASHBOARD
+    ========================================== -->
+
+    <div id="dashboardScreen" class="hidden">
+
+        <main class="app-container">
+
+            <!-- Signed-in Account -->
+            <section class="user-account-bar">
+
+                <div class="user-account-info">
+
+                    <strong>Signed in as</strong>
+
+                    <p id="accountEmail">Google Account</p>
+
+                </div>
+
+                <button
+                    type="button"
+                    id="logoutBtn"
+                    class="logout-btn"
+                >
+                    Logout
+                </button>
+
+            </section>
+
+
+            <!-- Header -->
+            <header class="header">
+
+                <div>
+                    <h1>My Expenses</h1>
+                    <p>Manage your money smartly</p>
+                </div>
+
+                <div class="profile-icon">₹</div>
+
+            </header>
+
+
+            <!-- Balance Dashboard -->
+            <section class="balance-card">
+
+                <p>Total Balance</p>
+
+                <h2 id="balance">₹0.00</h2>
+
+                <div class="summary">
+
+                    <div class="summary-item">
+                        <span>Income</span>
+                        <h3 id="income">₹0.00</h3>
+                    </div>
+
+                    <div class="summary-item">
+                        <span>Expenses</span>
+                        <h3 id="expenses">₹0.00</h3>
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- Actions -->
+            <section class="actions">
+
+                <button id="addIncome" class="income-btn">
+                    + Add Income
+                </button>
+
+                <button id="addExpense" class="expense-btn">
+                    + Add Expense
+                </button>
+
+            </section>
+
+
+            <!-- Monthly Summary -->
+            <section class="monthly-summary">
+
+                <h2>Monthly Summary</h2>
+
+                <div class="month-summary-controls">
+
+                    <label for="summaryMonth">Select Month:</label>
+
+                    <input type="month" id="summaryMonth">
+
+                </div>
+
+                <div class="summary">
+
+                    <div class="summary-item">
+                        <span>Monthly Income</span>
+                        <h3 id="monthlyIncome">₹0.00</h3>
+                    </div>
+
+                    <div class="summary-item">
+                        <span>Monthly Expenses</span>
+                        <h3 id="monthlyExpenses">₹0.00</h3>
+                    </div>
+
+                    <div class="summary-item">
+                        <span>Monthly Savings</span>
+                        <h3 id="monthlySavings">₹0.00</h3>
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- Expense Category Chart -->
+            <section class="chart-section">
+
+                <h2>Expense Breakdown</h2>
+
+                <p>See where your money goes</p>
+
+                <div class="chart-container">
+                    <canvas id="expenseChart"></canvas>
+                </div>
+
+                <div id="chartMessage"></div>
+
+            </section>
+
+
+            <!-- Backup, Restore and Google Drive -->
+            <section class="backup-section">
+
+                <h2>Backup & Restore</h2>
+
+                <p>Keep your expense data safe.</p>
+
+                <!-- Local Backup -->
+                <div class="backup-actions">
+
+                    <button type="button" id="exportBackup">
+                        Download Backup
+                    </button>
+
+                    <button type="button" id="importBackup">
+                        Restore Backup
+                    </button>
+
+                    <input
+                        type="file"
+                        id="backupFile"
+                        accept=".json,application/json"
+                        hidden
+                    >
+
+                </div>
+
+                <!-- Google Drive Cloud Sync -->
+                <div class="cloud-sync-section">
+
+                    <h3>Google Drive Cloud Sync</h3>
+
+                    <p>
+                        Access your transactions across devices.
+                    </p>
+
+                    <button
+                        type="button"
+                        id="connectGoogleDrive"
+                    >
+                        Connect Google Drive
+                    </button>
+
+                    <button
+                        type="button"
+                        id="syncGoogleDrive"
+                        disabled
+                    >
+                        Sync Now
+                    </button>
+
+                    <p
+                        id="syncStatus"
+                        role="status"
+                        aria-live="polite"
+                    >
+                        Google Drive not connected
+                    </p>
+
+                </div>
+
+            </section>
+
+
+            <!-- Transactions -->
+            <section class="transactions">
+
+                <div class="section-heading">
+
+                    <h2>Recent Transactions</h2>
+
+                    <span id="transactionCount">0 records</span>
+
+                </div>
+
+
+                <!-- Transaction Filters -->
+                <div class="filter-container">
+
+                    <input
+                        type="text"
+                        id="searchTransaction"
+                        placeholder="Search transactions..."
+                    >
+
+                    <select id="typeFilter">
+
+                        <option value="all">All Transactions</option>
+                        <option value="income">Income</option>
+                        <option value="expense">Expenses</option>
+
+                    </select>
+
+                    <select id="categoryFilter">
+
+                        <option value="all">All Categories</option>
+
+                    </select>
+
+                    <input
+                        type="month"
+                        id="monthFilter"
+                    >
+
+                    <button
+                        type="button"
+                        id="clearFilters"
+                    >
+                        Clear Filters
+                    </button>
+
+                </div>
+
+
+                <!-- Transaction List -->
+                <div id="transactionList">
+
+                    <div class="empty-state">
+
+                        <p>No transactions yet.</p>
+
+                        <span>Add your first income or expense.</span>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- Transaction Form -->
+            <section id="transactionForm" class="form-card hidden">
+
+                <h2 id="formTitle">Add Transaction</h2>
+
+                <form id="expenseForm">
+
+                    <label for="amount">Amount (₹)</label>
+
+                    <input
+                        type="number"
+                        id="amount"
+                        placeholder="Enter amount"
+                        min="0.01"
+                        step="0.01"
+                        required
+                    >
+
+                    <label for="category">Category</label>
+
+                    <select id="category" required>
+
+                        <option value="">Select category</option>
+                        <option value="Food">Food</option>
+                        <option value="Travel">Travel</option>
+                        <option value="Shopping">Shopping</option>
+                        <option value="Bills">Bills</option>
+                        <option value="Salary">Salary</option>
+                        <option value="Freelance">Freelance</option>
+                        <option value="Business">Business</option>
+                        <option value="Gift">Gift</option>
+                        <option value="Other">Other</option>
+
+                    </select>
+
+                    <label for="description">Description</label>
+
+                    <input
+                        type="text"
+                        id="description"
+                        placeholder="What was this for?"
+                        maxlength="100"
+                    >
+
+                    <label for="date">Date</label>
+
+                    <input
+                        type="date"
+                        id="date"
+                        required
+                    >
+
+                    <div class="form-actions">
+
+                        <button type="submit" class="save-btn">
+                            Save Transaction
+                        </button>
+
+                        <button
+                            type="button"
+                            id="cancelForm"
+                            class="cancel-btn"
+                        >
+                            Cancel
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </section>
+
+
+            <!-- Footer -->
+            <footer>
+
+                <p>My Expense Tracker · Personal Finance</p>
+
+            </footer>
+
+        </main>
+
+    </div>
+
+</body>
+
+</html>

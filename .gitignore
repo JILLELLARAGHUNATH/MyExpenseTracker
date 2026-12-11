@@ -1,0 +1,14 @@
+# Local backup files
+app-backup-before-multilogin.js
+
+# Environment secrets
+.env
+.env.local
+.env.*.local
+
+# Dependencies
+node_modules/
+
+# Operating system files
+.DS_Store
+Thumbs.db
