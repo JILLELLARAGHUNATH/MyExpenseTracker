@@ -216,12 +216,19 @@ function updateCategories(type, selectedCategory = "") {
         categoryInput.appendChild(option);
 
     });
+    const addOption = document.createElement("option");
+    addOption.value = ADD_CATEGORY_VALUE;
+    addOption.textContent = "+ Add your own category";
+    categoryInput.appendChild(addOption);
 
-    if (selectedCategory) {
-        categoryInput.value = selectedCategory;
-    }
-
+    if (selectedCategory) categoryInput.value = selectedCategory;
 }
+
+categoryInput.addEventListener("change", function() {
+    if (categoryInput.value !== ADD_CATEGORY_VALUE) return;
+    const added = addCustomCategory(currentType);
+    updateCategories(currentType, added);
+});
 
 
 // =====================================================
