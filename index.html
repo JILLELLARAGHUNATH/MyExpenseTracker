@@ -12,6 +12,10 @@
     <link rel="stylesheet" href="css/style.css">
     <link rel="manifest" href="manifest.json">
 
+    <!-- PDF export libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js"></script>
+
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
@@ -309,6 +313,11 @@
                     <div class="transaction-heading-text">
                         <h2>Recent Transactions</h2>
                         <span id="transactionCount">0 records</span>
+                    </div>
+                    <div class="transaction-heading-actions">
+                        <button type="button" id="downloadTransactionsPdf" class="transaction-download-btn" aria-label="Download transactions as PDF" title="Download transactions as PDF">
+                            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 17v4h14v-4"/></svg><span>PDF</span>
+                        </button>
                     </div>
                     <button type="button" id="toggleFilters" class="filter-toggle-btn"
                         aria-label="Open transaction filters" aria-expanded="false"

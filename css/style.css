@@ -891,6 +891,36 @@ footer {
     padding-top: 10px;
     background: #ffffff;
 }
+/* Transaction PDF download action */
+.transaction-heading-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-shrink: 0;
+}
+.transaction-download-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 9px 11px;
+    border: 1px solid #d1fae5;
+    border-radius: 11px;
+    background: #ecfdf5;
+    color: #047857;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.transaction-download-btn:hover { background: #d1fae5; border-color: #6ee7b7; }
+.transaction-download-btn .ui-icon { width: 17px; height: 17px; }
+@media (max-width: 360px) {
+    .transaction-heading-actions { gap: 5px; }
+    .transaction-download-btn, .filter-toggle-btn { padding: 8px; }
+}
+
 /* Monthly Summary page */
 .summary-page {
     margin: 20px 0;
@@ -1046,4 +1076,34 @@ footer {
 
 @media (min-width: 701px) {
     .profile-page { display: none !important; }
+}
+
+/* Transaction PDF download action */
+.transaction-heading-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-shrink: 0;
+}
+.transaction-download-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 9px 11px;
+    border: 1px solid #d1fae5;
+    border-radius: 11px;
+    background: #ecfdf5;
+    color: #047857;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.transaction-download-btn:hover { background: #d1fae5; border-color: #6ee7b7; }
+.transaction-download-btn .ui-icon { width: 17px; height: 17px; }
+@media (max-width: 360px) {
+    .transaction-heading-actions { gap: 5px; }
+    .transaction-download-btn, .filter-toggle-btn { padding: 8px; }
 }

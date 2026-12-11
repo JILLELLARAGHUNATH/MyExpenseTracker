@@ -92,6 +92,7 @@ const expensesDisplay = document.getElementById("expenses");
 
 const transactionList = document.getElementById("transactionList");
 const transactionCount = document.getElementById("transactionCount");
+const downloadTransactionsPdfBtn = document.getElementById("downloadTransactionsPdf");
 
 const exportBackupBtn = document.getElementById("exportBackup");
 const importBackupBtn = document.getElementById("importBackup");
@@ -1589,6 +1590,155 @@ const currentMonth =
 
 summaryMonthInput.value = currentMonth;
 dateInput.value = getTodayDate();
+
+
+// =====================================================
+// TRANSACTION PDF EXPORT
+// =====================================================
+
+function downloadTransactionsPDF() {
+    if (!transactions.length) {
+        alert("There are no transactions to download.");
+        return;
+    }
+
+    if (!window.jspdf || !window.jspdf.jsPDF) {
+        alert("PDF generator is not available. Please check your internet connection and try again.");
+        return;
+    }
+
+    const searchText = searchInput.value.toLowerCase().trim();
+    const selectedType = typeFilter.value;
+    const selectedCategory = categoryFilter.value;
+    const selectedMonth = monthFilter.value;
+
+    const reportTransactions = transactions
+        .filter(function(transaction) {
+            return (
+                (transaction.category || "").toLowerCase().includes(searchText) ||
+                (transaction.description || "").toLowerCase().includes(searchText)
+            ) &&
+            (selectedType === "all" || transaction.type === selectedType) &&
+            (selectedCategory === "all" || transaction.category === selectedCategory) &&
+            (!selectedMonth || (transaction.date || "").startsWith(selectedMonth));
+        })
+        .sort(function(a, b) {
+            return (a.date || "").localeCompare(b.date || "") || Number(a.id) - Number(b.id);
+        });
+
+    if (!reportTransactions.length) {
+        alert("No transactions match the selected filters.");
+        return;
+    }
+
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const incomeTotal = reportTransactions
+        .filter(item => item.type === "income")
+        .reduce((sum, item) => sum + Number(item.amount || 0), 0);
+    const expenseTotal = reportTransactions
+        .filter(item => item.type === "expense")
+        .reduce((sum, item) => sum + Number(item.amount || 0), 0);
+    const money = value => "INR " + Number(value || 0).toLocaleString("en-IN", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
+    const readableDate = value => {
+        if (!value) return "-";
+        const date = new Date(value + "T00:00:00");
+        return Number.isNaN(date.getTime())
+            ? value
+            : date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+    };
+
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(20);
+    pdf.setTextColor(31, 41, 55);
+    pdf.text("My Expense Tracker", 14, 18);
+
+    pdf.setFont("helvetica", "normal");
+    pdf.setFontSize(10);
+    pdf.setTextColor(107, 114, 128);
+    pdf.text("Transaction Report", 14, 25);
+    pdf.text("Generated: " + new Date().toLocaleString("en-IN"), 14, 32);
+    if (currentUser && currentUser.email) {
+        pdf.text("Account: " + currentUser.email, 14, 39);
+    }
+
+    pdf.setDrawColor(229, 231, 235);
+    pdf.line(14, 44, pageWidth - 14, 44);
+
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(11);
+    pdf.setTextColor(21, 128, 61);
+    pdf.text("Total Income: " + money(incomeTotal), 14, 53);
+    pdf.setTextColor(185, 28, 28);
+    pdf.text("Total Expenses: " + money(expenseTotal), 14, 60);
+    pdf.setTextColor(31, 41, 55);
+    pdf.text("Net Balance: " + money(incomeTotal - expenseTotal), 14, 67);
+    pdf.setFont("helvetica", "normal");
+    pdf.setFontSize(9);
+    pdf.setTextColor(107, 114, 128);
+    pdf.text("Transactions included: " + reportTransactions.length, 14, 74);
+
+    const rows = reportTransactions.map(function(item, index) {
+        return [
+            String(index + 1),
+            readableDate(item.date),
+            item.type === "income" ? "Income" : "Expense",
+            String(item.category || "-"),
+            String(item.description || "-"),
+            money(item.amount)
+        ];
+    });
+
+    pdf.autoTable({
+        startY: 80,
+        head: [["No.", "Date", "Type", "Category", "Description", "Amount"]],
+        body: rows,
+        theme: "grid",
+        margin: { left: 14, right: 14, bottom: 18 },
+        styles: {
+            font: "helvetica",
+            fontSize: 8,
+            cellPadding: 2.5,
+            overflow: "linebreak",
+            textColor: [55, 65, 81],
+            lineColor: [229, 231, 235],
+            lineWidth: 0.15
+        },
+        headStyles: {
+            fillColor: [31, 41, 55],
+            textColor: [255, 255, 255],
+            fontStyle: "bold"
+        },
+        columnStyles: {
+            0: { cellWidth: 9, halign: "center" },
+            1: { cellWidth: 23 },
+            2: { cellWidth: 19 },
+            3: { cellWidth: 27 },
+            4: { cellWidth: "auto" },
+            5: { cellWidth: 30, halign: "right" }
+        },
+        didDrawPage: function() {
+            const pageCount = pdf.internal.getNumberOfPages();
+            pdf.setFontSize(8);
+            pdf.setTextColor(150, 150, 150);
+            pdf.text(
+                "My Expense Tracker  |  Page " + pdf.internal.getCurrentPageInfo().pageNumber + " of " + pageCount,
+                pageWidth / 2,
+                pdf.internal.pageSize.getHeight() - 8,
+                { align: "center" }
+            );
+        }
+    });
+
+    const today = new Date().toISOString().slice(0, 10);
+    pdf.save("My-Expense-Transactions-" + today + ".pdf");
+}
+
+downloadTransactionsPdfBtn.addEventListener("click", downloadTransactionsPDF);
 
 
 // =====================================================
