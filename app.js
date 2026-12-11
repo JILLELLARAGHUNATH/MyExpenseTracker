@@ -1006,9 +1006,13 @@ function displayTransactions() {
 
                 <div class="transaction-actions">
 
-                    <button class="edit-btn">Edit</button>
+                    <button class="edit-btn" type="button" aria-label="Edit transaction" title="Edit transaction">
+                        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 4 4M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16l-1 4z"/></svg>
+                    </button>
 
-                    <button class="delete-btn">Delete</button>
+                    <button class="delete-btn" type="button" aria-label="Delete transaction" title="Delete transaction">
+                        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18m-2 0-1 14H6L5 6m4 0V4h6v2m-5 4v6m4-6v6"/></svg>
+                    </button>
 
                 </div>
 
