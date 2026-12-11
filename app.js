@@ -1112,6 +1112,67 @@ function displayTransactions() {
 
         });
 
+        // Swipe right to delete, swipe left to edit.
+        let swipeStartX = 0;
+        let swipeStartY = 0;
+        let swipeCurrentX = 0;
+        let swipeActive = false;
+        let swipeDirectionLocked = false;
+
+        item.addEventListener("pointerdown", function(event) {
+            if (event.target.closest("button, input, select, textarea, a")) return;
+            swipeStartX = event.clientX;
+            swipeStartY = event.clientY;
+            swipeCurrentX = event.clientX;
+            swipeActive = true;
+            swipeDirectionLocked = false;
+            item.classList.add("swiping");
+            item.setPointerCapture(event.pointerId);
+        });
+
+        item.addEventListener("pointermove", function(event) {
+            if (!swipeActive) return;
+            const deltaX = event.clientX - swipeStartX;
+            const deltaY = event.clientY - swipeStartY;
+
+            if (!swipeDirectionLocked) {
+                if (Math.abs(deltaY) > 12 && Math.abs(deltaY) > Math.abs(deltaX)) {
+                    swipeActive = false;
+                    item.classList.remove("swiping");
+                    item.style.transform = "";
+                    return;
+                }
+                if (Math.abs(deltaX) > 10) swipeDirectionLocked = true;
+            }
+
+            if (swipeDirectionLocked) {
+                event.preventDefault();
+                swipeCurrentX = event.clientX;
+                item.style.transform = "translateX(" + Math.max(-120, Math.min(120, deltaX)) + "px)";
+            }
+        });
+
+        function finishTransactionSwipe() {
+            if (!swipeActive) return;
+            swipeActive = false;
+            item.classList.remove("swiping");
+            const distance = swipeCurrentX - swipeStartX;
+            item.style.transform = "";
+
+            if (distance >= 80) {
+                deleteBtn.click();
+            } else if (distance <= -80) {
+                editBtn.click();
+            }
+        }
+
+        item.addEventListener("pointerup", finishTransactionSwipe);
+        item.addEventListener("pointercancel", function() {
+            swipeActive = false;
+            item.classList.remove("swiping");
+            item.style.transform = "";
+        });
+
     });
 
 }

@@ -547,6 +547,19 @@ footer {
     height: 16px;
 }
 
+/* Allow vertical page scrolling while supporting horizontal transaction swipes. */
+.transaction-item {
+    touch-action: pan-y;
+    transition: transform 160ms ease;
+    will-change: transform;
+}
+
+.transaction-item.swiping {
+    transition: none;
+    cursor: grabbing;
+    user-select: none;
+}
+
 #clearFilters {
     padding: 10px 12px;
     white-space: nowrap;
