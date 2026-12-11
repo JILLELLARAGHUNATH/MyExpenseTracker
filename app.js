@@ -2934,6 +2934,81 @@ window.addEventListener("offline", function() {
 
 
 // =====================================================
+// MOBILE BOTTOM NAVIGATION
+// =====================================================
+(function setupMobileNavigation() {
+    const nav = document.getElementById("mobileBottomNav");
+    if (!nav || !window.matchMedia("(max-width: 700px)").matches) return;
+
+    const viewSections = {
+        home: ["homeBalanceSection", "homeActionsSection"],
+        transactions: ["transactionsSection"],
+        summary: ["summaryMonthSection", "summaryChartSection"]
+    };
+
+    function setMobileView(view) {
+        Object.values(viewSections).flat().forEach(function(id) {
+            const element = document.getElementById(id);
+            if (element) element.classList.add("mobile-view-hidden");
+        });
+
+        if (viewSections[view]) {
+            viewSections[view].forEach(function(id) {
+                const element = document.getElementById(id);
+                if (element) element.classList.remove("mobile-view-hidden");
+            });
+        }
+
+        nav.querySelectorAll(".mobile-nav-item").forEach(function(button) {
+            const active = button.dataset.view === view;
+            button.classList.toggle("active", active);
+            if (active) button.setAttribute("aria-current", "page");
+            else button.removeAttribute("aria-current");
+        });
+
+        if (view !== "profile") {
+            document.body.classList.remove("mobile-profile-open");
+            const dropdown = document.getElementById("profileDropdown");
+            if (dropdown) dropdown.classList.add("hidden");
+            const profileButton = document.getElementById("profileMenuBtn");
+            if (profileButton) profileButton.setAttribute("aria-expanded", "false");
+        }
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    nav.addEventListener("click", function(event) {
+        const button = event.target.closest(".mobile-nav-item");
+        if (!button) return;
+        const view = button.dataset.view;
+
+        if (view === "profile") {
+            const dropdown = document.getElementById("profileDropdown");
+            const profileButton = document.getElementById("profileMenuBtn");
+            if (!dropdown) return;
+            const opening = dropdown.classList.contains("hidden");
+            dropdown.classList.toggle("hidden", !opening);
+            document.body.classList.toggle("mobile-profile-open", opening);
+            button.classList.toggle("active", opening);
+            if (profileButton) profileButton.setAttribute("aria-expanded", String(opening));
+            return;
+        }
+        setMobileView(view);
+    });
+
+    document.addEventListener("click", function(event) {
+        if (!document.body.classList.contains("mobile-profile-open")) return;
+        if (event.target.closest("#mobileBottomNav") || event.target.closest("#profileDropdown")) return;
+        document.body.classList.remove("mobile-profile-open");
+        const dropdown = document.getElementById("profileDropdown");
+        if (dropdown) dropdown.classList.add("hidden");
+        const profileButton = document.getElementById("profileMenuBtn");
+        if (profileButton) profileButton.setAttribute("aria-expanded", "false");
+    });
+
+    setMobileView("home");
+})();
+
+// =====================================================
 // 41. START APPLICATION - LOGIN FIRST
 // =====================================================
 

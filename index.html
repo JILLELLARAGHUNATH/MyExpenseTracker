@@ -131,7 +131,7 @@
             </div>
 
             <!-- Balance Dashboard -->
-            <section class="balance-card">
+            <section id="homeBalanceSection" class="balance-card">
 
                 <p>Total Balance</p>
 
@@ -155,7 +155,7 @@
 
 
             <!-- Actions -->
-            <section class="actions">
+            <section id="homeActionsSection" class="actions">
 
                 <button id="addIncome" class="income-btn">
                     <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-7-7h14"/></svg>
@@ -171,7 +171,7 @@
 
 
             <!-- Monthly Summary -->
-            <section class="monthly-summary">
+            <section id="summaryMonthSection" class="monthly-summary">
 
                 <h2>Monthly Summary</h2>
 
@@ -206,7 +206,7 @@
 
 
             <!-- Expense Category Chart -->
-            <section class="chart-section">
+            <section id="summaryChartSection" class="chart-section">
 
                 <h2>Expense Breakdown</h2>
 
@@ -222,7 +222,7 @@
 
 
             <!-- Transactions -->
-            <section class="transactions">
+            <section id="transactionsSection" class="transactions">
 
                 <div class="section-heading">
 
@@ -388,6 +388,20 @@
 
         </main>
 
+        <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Main navigation">
+            <button type="button" class="mobile-nav-item active" data-view="home" aria-current="page">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Home</span>
+            </button>
+            <button type="button" class="mobile-nav-item" data-view="transactions">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h11a2 2 0 0 1 2 2v14H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h3zm0 0v4h8V4M8 13h8m-8 4h8"/></svg><span>Transactions</span>
+            </button>
+            <button type="button" class="mobile-nav-item" data-view="summary">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m8 10V4m8 16v-7"/></svg><span>Summary</span>
+            </button>
+            <button type="button" class="mobile-nav-item profile-nav-item" data-view="profile" aria-label="Open profile menu">
+                <span class="nav-profile-circle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0m8-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg></span><span>Profile</span>
+            </button>
+        </nav>
     </div>
 
 </body>
