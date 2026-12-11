@@ -2131,9 +2131,18 @@ profileMenuBtn.addEventListener("click", function(event) {
 });
 
 document.addEventListener("click", function(event) {
+    // The mobile Profile tab is a second trigger for this same dropdown.
+    // Do not let the outside-click handler immediately close it.
+    if (event.target.closest("#mobileBottomNav .profile-nav-item")) {
+        return;
+    }
+
     if (!profileDropdown.contains(event.target) && !profileMenuBtn.contains(event.target)) {
         profileDropdown.classList.add("hidden");
         profileMenuBtn.setAttribute("aria-expanded", "false");
+        document.body.classList.remove("mobile-profile-open");
+        const mobileProfileTab = document.querySelector("#mobileBottomNav .profile-nav-item");
+        if (mobileProfileTab) mobileProfileTab.classList.remove("active");
     }
 });
 
