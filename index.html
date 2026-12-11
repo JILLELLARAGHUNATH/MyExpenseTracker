@@ -461,6 +461,20 @@
             </section>
 
 
+            <!-- Reusable in-app dialogs (replaces browser alert/confirm/prompt pop-ups) -->
+            <dialog id="appDialog" class="app-dialog" aria-labelledby="appDialogTitle" aria-describedby="appDialogMessage">
+                <div class="app-dialog-mark" id="appDialogMark" aria-hidden="true">
+                    <svg class="ui-icon" viewBox="0 0 24 24"><path d="M12 8v4m0 4h.01M10.3 3.9 2.8 17.1A2 2 0 0 0 4.5 20h15a2 2 0 0 0 1.7-2.9L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+                </div>
+                <h2 id="appDialogTitle">Notice</h2>
+                <p id="appDialogMessage"></p>
+                <input id="appDialogInput" class="app-dialog-input" type="text" autocomplete="off" hidden>
+                <div class="app-dialog-actions">
+                    <button type="button" id="appDialogCancel" class="cancel-btn" hidden>Cancel</button>
+                    <button type="button" id="appDialogConfirm" class="app-dialog-confirm">OK</button>
+                </div>
+            </dialog>
+
             <!-- Custom transaction delete confirmation -->
             <dialog id="deleteConfirmDialog" class="confirm-dialog" aria-labelledby="deleteDialogTitle">
                 <div class="confirm-dialog-icon" aria-hidden="true">

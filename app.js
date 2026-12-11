@@ -151,6 +151,83 @@ const profileExpenseCount = document.getElementById("profileExpenseCount");
 const profileNetworkStatus = document.getElementById("profileNetworkStatus");
 const profileSyncStatus = document.getElementById("profileSyncStatus");
 
+const appDialog = document.getElementById("appDialog");
+const appDialogTitle = document.getElementById("appDialogTitle");
+const appDialogMessage = document.getElementById("appDialogMessage");
+const appDialogInput = document.getElementById("appDialogInput");
+const appDialogCancel = document.getElementById("appDialogCancel");
+const appDialogConfirm = document.getElementById("appDialogConfirm");
+const appDialogMark = document.getElementById("appDialogMark");
+let appDialogQueue = Promise.resolve();
+
+function queueAppDialog(message, options = {}) {
+    const runDialog = function() {
+        return new Promise(function(resolve) {
+            const kind = options.kind || "info";
+            const previousFocus = document.activeElement;
+            appDialogTitle.textContent = options.title || (kind === "confirm" ? "Please confirm" : kind === "prompt" ? "Enter a value" : "Notice");
+            appDialogMessage.textContent = String(message ?? "");
+            appDialogInput.hidden = kind !== "prompt";
+            appDialogInput.value = options.defaultValue || "";
+            appDialogInput.placeholder = options.placeholder || "";
+            appDialogCancel.hidden = kind === "info";
+            appDialogConfirm.textContent = kind === "confirm" ? (options.confirmText || "Continue") : kind === "prompt" ? "Save" : "OK";
+            appDialogMark.classList.toggle("is-warning", kind === "confirm");
+            appDialog.classList.toggle("is-prompt", kind === "prompt");
+
+            let settled = false;
+            function finish(value) {
+                if (settled) return;
+                settled = true;
+                appDialogConfirm.removeEventListener("click", onConfirm);
+                appDialogCancel.removeEventListener("click", onCancel);
+                appDialog.removeEventListener("cancel", onNativeCancel);
+                appDialogInput.onkeydown = null;
+                if (appDialog.open) appDialog.close();
+                appDialog.classList.remove("is-prompt");
+                if (previousFocus && typeof previousFocus.focus === "function") previousFocus.focus();
+                resolve(value);
+            }
+            function onConfirm() {
+                finish(kind === "prompt" ? appDialogInput.value.trim() : true);
+            }
+            function onCancel() {
+                finish(kind === "confirm" ? false : null);
+            }
+            function onNativeCancel(event) {
+                event.preventDefault();
+                onCancel();
+            }
+            appDialogConfirm.addEventListener("click", onConfirm);
+            appDialogCancel.addEventListener("click", onCancel);
+            appDialogInput.onkeydown = function(event) {
+                if (kind === "prompt" && event.key === "Enter") {
+                    event.preventDefault();
+                    onConfirm();
+                }
+            };
+            appDialog.addEventListener("cancel", onNativeCancel);
+            appDialog.showModal();
+            if (kind === "prompt") appDialogInput.focus();
+            else appDialogConfirm.focus();
+            if (kind === "prompt") appDialogInput.select();
+        });
+    };
+    const queued = appDialogQueue.then(runDialog, runDialog);
+    appDialogQueue = queued.catch(function() {});
+    return queued;
+}
+
+function showAppDialog(message, options = {}) {
+    return queueAppDialog(message, { ...options, kind: "info" });
+}
+function showAppConfirm(message, options = {}) {
+    return queueAppDialog(message, { ...options, kind: "confirm" });
+}
+function showAppPrompt(message, options = {}) {
+    return queueAppDialog(message, { ...options, kind: "prompt" });
+}
+
 // =====================================================
 // 4. CATEGORIES
 // =====================================================
@@ -192,17 +269,17 @@ async function saveCustomCategories(shouldSync = true) {
     if (shouldSync) scheduleRealtimeSync();
 }
 
-function addCustomCategory(type) {
-    const entered = prompt("Enter a new " + type + " category:");
+async function addCustomCategory(type) {
+    const entered = await showAppPrompt("Enter a new " + type + " category:", { title: "Add category", placeholder: "Category name" });
     if (entered === null) return "";
     const name = entered.trim().replace(/\s+/g, " ");
-    if (!name) { alert("Please enter a category name."); return ""; }
+    if (!name) { showAppDialog("Please enter a category name."); return ""; }
     const base = type === "income" ? incomeCategories : expenseCategories;
     if ([...base, ...(customCategories[type] || [])].some(item => item.toLowerCase() === name.toLowerCase())) {
-        alert("This category already exists."); return "";
+        showAppDialog("This category already exists."); return "";
     }
     customCategories[type].push(name);
-    saveCustomCategories().catch(error => { console.error(error); alert("Category could not be saved."); });
+    saveCustomCategories().catch(error => { console.error(error); showAppDialog("Category could not be saved."); });
     return name;
 }
 
@@ -241,9 +318,9 @@ function updateCategories(type, selectedCategory = "") {
     if (selectedCategory) categoryInput.value = selectedCategory;
 }
 
-categoryInput.addEventListener("change", function() {
+categoryInput.addEventListener("change", async function() {
     if (categoryInput.value !== ADD_CATEGORY_VALUE) return;
-    const added = addCustomCategory(currentType);
+    const added = await addCustomCategory(currentType);
     updateCategories(currentType, added);
 });
 
@@ -703,22 +780,22 @@ expenseForm.addEventListener("submit", async function(event) {
     const date = dateInput.value;
 
     if (!Number.isFinite(amount) || amount <= 0) {
-        alert("Please enter a valid amount.");
+        showAppDialog("Please enter a valid amount.");
         return;
     }
 
     if (!category) {
-        alert("Please select a category.");
+        showAppDialog("Please select a category.");
         return;
     }
 
     if (currentType !== "income" && currentType !== "expense") {
-        alert("Please select Income or Expense.");
+        showAppDialog("Please select Income or Expense.");
         return;
     }
 
     if (!date) {
-        alert("Please select a date.");
+        showAppDialog("Please select a date.");
         return;
     }
 
@@ -795,13 +872,13 @@ expenseForm.addEventListener("submit", async function(event) {
 
             console.error("Save failed:", tx.error);
 
-            alert("Unable to save transaction.");
+            showAppDialog("Unable to save transaction.");
 
         };
 
         tx.onabort = function() {
 
-            alert("Transaction was not saved.");
+            showAppDialog("Transaction was not saved.");
 
         };
 
@@ -809,7 +886,7 @@ expenseForm.addEventListener("submit", async function(event) {
 
         console.error("Save error:", error);
 
-        alert("Unable to save transaction.");
+        showAppDialog("Unable to save transaction.");
 
     }
 
@@ -871,11 +948,11 @@ function updateDashboard() {
 
         if (transaction.type === "income") {
 
-            totalIncome += Number(transaction.amount);
+            totalIncome += getSafeAmount(transaction.amount);
 
         } else if (transaction.type === "expense") {
 
-            totalExpenses += Number(transaction.amount);
+            totalExpenses += getSafeAmount(transaction.amount);
 
         }
 
@@ -918,7 +995,7 @@ function updateProfileOverview() {
         profileDisplayName.textContent = displayName;
         profileEmail.textContent = currentUser.email || "Google account";
 
-        const initials = displayName.trim().split(/\\s+/)
+        const initials = displayName.trim().split(/\s+/)
             .slice(0, 2).map(part => part.charAt(0).toUpperCase()).join("") || "U";
         profileInitials.textContent = initials;
 
@@ -949,16 +1026,16 @@ function updateMonthlySummary() {
     const monthTransactions = transactions.filter(function(transaction) {
         return typeof transaction.date === "string" &&
             /^\d{4}-\d{2}-\d{2}$/.test(transaction.date) &&
-            transaction.date.startsWith(selectedMonth);
+            (transaction.date || "").startsWith(selectedMonth);
     });
 
     const incomeTransactions = monthTransactions.filter(item => item.type === "income");
     const expenseTransactions = monthTransactions.filter(item => item.type === "expense");
-    const monthlyIncome = incomeTransactions.reduce((sum, item) => sum + Number(item.amount || 0), 0);
-    const monthlyExpenses = expenseTransactions.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+    const monthlyIncome = incomeTransactions.reduce((sum, item) => sum + getSafeAmount(item.amount), 0);
+    const monthlyExpenses = expenseTransactions.reduce((sum, item) => sum + getSafeAmount(item.amount), 0);
     const monthlySavings = monthlyIncome - monthlyExpenses;
     const savingsRate = monthlyIncome > 0 ? (monthlySavings / monthlyIncome) * 100 : 0;
-    const expenseAmounts = expenseTransactions.map(item => Number(item.amount || 0)).filter(Number.isFinite);
+    const expenseAmounts = expenseTransactions.map(item => getSafeAmount(item.amount));
     const highestExpense = expenseAmounts.length ? Math.max(...expenseAmounts) : 0;
     const averageExpense = expenseAmounts.length
         ? monthlyExpenses / expenseAmounts.length
@@ -986,7 +1063,7 @@ function updateCategoryBreakdown(expenseTransactions, monthlyExpenses) {
     const totals = {};
     expenseTransactions.forEach(function(item) {
         const category = item.category || "Uncategorized";
-        totals[category] = (totals[category] || 0) + Number(item.amount || 0);
+        totals[category] = (totals[category] || 0) + getSafeAmount(item.amount);
     });
 
     const categories = Object.entries(totals).sort((a, b) => b[1] - a[1]);
@@ -1013,6 +1090,11 @@ function updateCategoryBreakdown(expenseTransactions, monthlyExpenses) {
 // 17. CURRENCY FORMAT
 // =====================================================
 
+function getSafeAmount(value) {
+    const amount = Number(value);
+    return Number.isFinite(amount) ? amount : 0;
+}
+
 function formatCurrency(amount) {
 
     return new Intl.NumberFormat("en-IN", {
@@ -1036,8 +1118,8 @@ function updateCategoryFilter() {
     const categories = [...new Set(
 
         transactions.map(function(transaction) {
-            return transaction.category;
-        })
+            return transaction.category || "";
+        }).filter(Boolean)
 
     )].sort();
 
@@ -1089,7 +1171,7 @@ function displayTransactions() {
     const filteredTransactions = transactions.filter(function(transaction) {
 
         const matchesSearch =
-            transaction.category.toLowerCase().includes(searchText) ||
+            (transaction.category || "").toLowerCase().includes(searchText) ||
             (transaction.description || "").toLowerCase().includes(searchText);
 
         const matchesType =
@@ -1098,11 +1180,11 @@ function displayTransactions() {
 
         const matchesCategory =
             selectedCategory === "all" ||
-            transaction.category === selectedCategory;
+            (transaction.category || "") === selectedCategory;
 
         const matchesMonth =
             selectedMonth === "" ||
-            transaction.date.startsWith(selectedMonth);
+            (transaction.date || "").startsWith(selectedMonth);
 
         return (
             matchesSearch &&
@@ -1164,7 +1246,7 @@ function displayTransactions() {
             <div class="transaction-right">
 
                 <strong style="color: ${color}">
-                    ${sign}${formatCurrency(Number(transaction.amount))}
+                    ${sign}${formatCurrency(getSafeAmount(transaction.amount))}
                 </strong>
 
                 <div class="transaction-actions">
@@ -1199,7 +1281,7 @@ function displayTransactions() {
 
             deleteDialogMessage.textContent =
                 "Delete " + transaction.category + " (" +
-                formatCurrency(Number(transaction.amount)) +
+                formatCurrency(getSafeAmount(transaction.amount)) +
                 ")? This action cannot be undone.";
 
             const confirmDelete = await new Promise(function(resolve) {
@@ -1259,7 +1341,7 @@ function displayTransactions() {
 
                 tx.onerror = function() {
 
-                    alert("Unable to delete transaction.");
+                    showAppDialog("Unable to delete transaction.");
 
                 };
 
@@ -1267,7 +1349,7 @@ function displayTransactions() {
 
                 console.error("Delete error:", error);
 
-                alert("Something went wrong while deleting.");
+                showAppDialog("Something went wrong while deleting.");
 
             }
 
@@ -1391,16 +1473,16 @@ function updateExpenseChart() {
 
         if (
             transaction.type === "expense" &&
-            transaction.date.startsWith(selectedMonth)
+            (transaction.date || "").startsWith(selectedMonth)
         ) {
 
-            const category = transaction.category;
+            const category = transaction.category || "Uncategorized";
 
             if (!categoryTotals[category]) {
                 categoryTotals[category] = 0;
             }
 
-            categoryTotals[category] += Number(transaction.amount);
+            categoryTotals[category] += getSafeAmount(transaction.amount);
 
         }
 
@@ -1598,12 +1680,12 @@ dateInput.value = getTodayDate();
 
 function downloadTransactionsPDF() {
     if (!transactions.length) {
-        alert("There are no transactions to download.");
+        showAppDialog("There are no transactions to download.");
         return;
     }
 
     if (!window.jspdf || !window.jspdf.jsPDF) {
-        alert("PDF generator is not available. Please check your internet connection and try again.");
+        showAppDialog("PDF generator is not available. Please check your internet connection and try again.");
         return;
     }
 
@@ -1627,19 +1709,23 @@ function downloadTransactionsPDF() {
         });
 
     if (!reportTransactions.length) {
-        alert("No transactions match the selected filters.");
+        showAppDialog("No transactions match the selected filters.");
         return;
     }
 
     const { jsPDF } = window.jspdf;
     const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+    if (typeof pdf.autoTable !== "function") {
+        showAppDialog("The PDF table component could not load. Please refresh the page and try again.");
+        return;
+    }
     const pageWidth = pdf.internal.pageSize.getWidth();
     const incomeTotal = reportTransactions
         .filter(item => item.type === "income")
-        .reduce((sum, item) => sum + Number(item.amount || 0), 0);
+        .reduce((sum, item) => sum + getSafeAmount(item.amount), 0);
     const expenseTotal = reportTransactions
         .filter(item => item.type === "expense")
-        .reduce((sum, item) => sum + Number(item.amount || 0), 0);
+        .reduce((sum, item) => sum + getSafeAmount(item.amount), 0);
     const money = value => "INR " + Number(value || 0).toLocaleString("en-IN", {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2
@@ -1734,7 +1820,7 @@ function downloadTransactionsPDF() {
         }
     });
 
-    const today = new Date().toISOString().slice(0, 10);
+    const today = getTodayDate();
     pdf.save("My-Expense-Transactions-" + today + ".pdf");
 }
 
@@ -1749,7 +1835,7 @@ function exportBackup() {
 
     if (transactions.length === 0) {
 
-        alert("No transactions available to backup.");
+        showAppDialog("No transactions available to backup.");
 
         return;
 
@@ -1778,7 +1864,7 @@ function exportBackup() {
 
     URL.revokeObjectURL(url);
 
-    alert("Backup downloaded successfully!");
+    showAppDialog("Backup downloaded successfully!");
 
 }
 
@@ -1884,7 +1970,7 @@ backupFileInput.addEventListener("change", async function() {
 
         tx.oncomplete = function() {
 
-            alert("Backup restored successfully!");
+            showAppDialog("Backup restored successfully!");
 
             loadTransactions();
 
@@ -1894,13 +1980,13 @@ backupFileInput.addEventListener("change", async function() {
 
         tx.onerror = function() {
 
-            alert("Unable to restore backup.");
+            showAppDialog("Unable to restore backup.");
 
         };
 
     } catch(error) {
 
-        alert("Restore failed: " + error.message);
+        showAppDialog("Restore failed: " + error.message);
 
     } finally {
 
@@ -2374,16 +2460,14 @@ async function logoutUser() {
 
     // Do not allow an account switch while cloud data is being written.
     if (syncInProgress) {
-        alert(
+        showAppDialog(
             "Google Drive synchronization is still running. " +
             "Please wait for it to finish before logging out."
         );
         return;
     }
 
-    const confirmLogout = confirm(
-        "Are you sure you want to log out?"
-    );
+    const confirmLogout = await showAppConfirm("Are you sure you want to log out?", { title: "Log out?" });
 
     if (!confirmLogout) {
         return;
