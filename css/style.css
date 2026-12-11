@@ -891,3 +891,98 @@ footer {
     padding-top: 10px;
     background: #ffffff;
 }
+/* Monthly Summary page */
+.summary-page {
+    margin: 20px 0;
+    padding: 18px;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 18px;
+}
+.summary-page-heading,
+.summary-section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+.summary-page-heading h2,
+.summary-section-heading h2 { font-size: 19px; color: #111827; }
+.summary-page-heading p,
+.summary-section-heading p { margin-top: 5px; color: #6b7280; font-size: 12px; }
+.summary-month-picker {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    color: #6b7280;
+    font-size: 11px;
+    font-weight: 600;
+}
+.summary-month-picker input {
+    width: 142px;
+    min-height: 39px;
+    padding: 7px 9px;
+    border: 1px solid #d1d5db;
+    border-radius: 9px;
+    background: #f9fafb;
+    color: #111827;
+    font: inherit;
+    font-size: 12px;
+}
+.summary-metric-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+.summary-metric {
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid #e5e7eb;
+    border-radius: 13px;
+    background: #f9fafb;
+}
+.summary-metric span { display: block; color: #6b7280; font-size: 12px; }
+.summary-metric strong {
+    display: block;
+    margin-top: 9px;
+    color: #111827;
+    font-size: clamp(17px, 5vw, 21px);
+    overflow-wrap: anywhere;
+}
+.income-metric strong { color: #15803d; }
+.expense-metric strong { color: #dc2626; }
+.savings-metric strong { color: #2563eb; }
+.savings-metric strong.negative-value { color: #dc2626; }
+.rate-metric strong { color: #7c3aed; }
+.summary-stat-card {
+    margin-top: 14px;
+    padding: 15px;
+    border: 1px solid #e5e7eb;
+    border-radius: 13px;
+}
+.summary-stat-card h3,
+.category-breakdown h3 { margin-bottom: 13px; font-size: 14px; color: #111827; }
+.summary-stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px 10px; }
+.summary-stat-grid div { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.summary-stat-grid span { color: #6b7280; font-size: 11px; }
+.summary-stat-grid strong { color: #111827; font-size: 14px; overflow-wrap: anywhere; }
+.summary-chart-section { margin: 14px 0 20px; padding: 18px; border: 1px solid #e5e7eb; border-radius: 18px; }
+.summary-chart-section .chart-container { height: 245px; max-width: 100%; margin: 12px auto 18px; }
+.summary-empty-note { padding: 14px 0; color: #6b7280; font-size: 12px; text-align: center; }
+.category-breakdown { padding-top: 15px; border-top: 1px solid #e5e7eb; }
+.category-breakdown-row { margin: 13px 0 16px; }
+.category-breakdown-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; }
+.category-breakdown-top span { color: #374151; overflow-wrap: anywhere; }
+.category-breakdown-top strong { color: #111827; white-space: nowrap; }
+.category-progress-track { height: 7px; margin-top: 8px; overflow: hidden; border-radius: 20px; background: #e5e7eb; }
+.category-progress-track span { display: block; height: 100%; border-radius: inherit; background: #4f46e5; }
+.category-breakdown-row small { display: block; margin-top: 5px; color: #9ca3af; font-size: 10px; }
+@media (max-width: 360px) {
+    .summary-page, .summary-chart-section { padding: 14px; }
+    .summary-page-heading { align-items: flex-start; flex-direction: column; }
+    .summary-month-picker { width: 100%; }
+    .summary-month-picker input { width: 100%; }
+    .summary-metric { padding: 12px; }
+    .summary-stat-card { padding: 12px; }
+}

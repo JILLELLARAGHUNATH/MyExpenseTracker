@@ -107,6 +107,12 @@ const summaryMonthInput = document.getElementById("summaryMonth");
 const monthlyIncomeDisplay = document.getElementById("monthlyIncome");
 const monthlyExpensesDisplay = document.getElementById("monthlyExpenses");
 const monthlySavingsDisplay = document.getElementById("monthlySavings");
+const monthlySavingsRateDisplay = document.getElementById("monthlySavingsRate");
+const monthlyIncomeCountDisplay = document.getElementById("monthlyIncomeCount");
+const monthlyExpenseCountDisplay = document.getElementById("monthlyExpenseCount");
+const monthlyHighestExpenseDisplay = document.getElementById("monthlyHighestExpense");
+const monthlyAverageExpenseDisplay = document.getElementById("monthlyAverageExpense");
+const categoryBreakdownList = document.getElementById("categoryBreakdownList");
 
 const searchInput = document.getElementById("searchTransaction");
 const typeFilter = document.getElementById("typeFilter");
@@ -883,39 +889,67 @@ function updateDashboard() {
 // =====================================================
 
 function updateMonthlySummary() {
-
     const selectedMonth = summaryMonthInput.value;
-
-    let monthlyIncome = 0;
-    let monthlyExpenses = 0;
-
-    transactions.forEach(function(transaction) {
-
-        if (transaction.date.startsWith(selectedMonth)) {
-
-            if (transaction.type === "income") {
-                monthlyIncome += Number(transaction.amount);
-            }
-
-            if (transaction.type === "expense") {
-                monthlyExpenses += Number(transaction.amount);
-            }
-
-        }
-
+    const monthTransactions = transactions.filter(function(transaction) {
+        return typeof transaction.date === "string" &&
+            /^\d{4}-\d{2}-\d{2}$/.test(transaction.date) &&
+            transaction.date.startsWith(selectedMonth);
     });
 
+    const incomeTransactions = monthTransactions.filter(item => item.type === "income");
+    const expenseTransactions = monthTransactions.filter(item => item.type === "expense");
+    const monthlyIncome = incomeTransactions.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+    const monthlyExpenses = expenseTransactions.reduce((sum, item) => sum + Number(item.amount || 0), 0);
     const monthlySavings = monthlyIncome - monthlyExpenses;
+    const savingsRate = monthlyIncome > 0 ? (monthlySavings / monthlyIncome) * 100 : 0;
+    const expenseAmounts = expenseTransactions.map(item => Number(item.amount || 0)).filter(Number.isFinite);
+    const highestExpense = expenseAmounts.length ? Math.max(...expenseAmounts) : 0;
+    const averageExpense = expenseAmounts.length
+        ? monthlyExpenses / expenseAmounts.length
+        : 0;
 
-    monthlyIncomeDisplay.textContent =
-        formatCurrency(monthlyIncome);
+    monthlyIncomeDisplay.textContent = formatCurrency(monthlyIncome);
+    monthlyExpensesDisplay.textContent = formatCurrency(monthlyExpenses);
+    monthlySavingsDisplay.textContent = formatCurrency(monthlySavings);
+    monthlySavingsRateDisplay.textContent = monthlyIncome > 0
+        ? savingsRate.toFixed(1) + "%"
+        : "—";
+    monthlyIncomeCountDisplay.textContent = String(incomeTransactions.length);
+    monthlyExpenseCountDisplay.textContent = String(expenseTransactions.length);
+    monthlyHighestExpenseDisplay.textContent = formatCurrency(highestExpense);
+    monthlyAverageExpenseDisplay.textContent = formatCurrency(averageExpense);
 
-    monthlyExpensesDisplay.textContent =
-        formatCurrency(monthlyExpenses);
+    // Keep the savings figure readable when spending exceeds income.
+    monthlySavingsDisplay.classList.toggle("negative-value", monthlySavings < 0);
+    updateCategoryBreakdown(expenseTransactions, monthlyExpenses);
+}
 
-    monthlySavingsDisplay.textContent =
-        formatCurrency(monthlySavings);
+function updateCategoryBreakdown(expenseTransactions, monthlyExpenses) {
+    if (!categoryBreakdownList) return;
 
+    const totals = {};
+    expenseTransactions.forEach(function(item) {
+        const category = item.category || "Uncategorized";
+        totals[category] = (totals[category] || 0) + Number(item.amount || 0);
+    });
+
+    const categories = Object.entries(totals).sort((a, b) => b[1] - a[1]);
+    if (!categories.length) {
+        categoryBreakdownList.innerHTML =
+            '<p class="summary-empty-note">No expenses recorded for this month.</p>';
+        return;
+    }
+
+    categoryBreakdownList.innerHTML = categories.map(function(entry) {
+        const percentage = monthlyExpenses > 0 ? (entry[1] / monthlyExpenses) * 100 : 0;
+        return '<div class="category-breakdown-row">' +
+            '<div class="category-breakdown-top"><span>' + escapeHTML(entry[0]) +
+            '</span><strong>' + formatCurrency(entry[1]) + '</strong></div>' +
+            '<div class="category-progress-track"><span style="width:' +
+            Math.min(100, Math.max(0, percentage)).toFixed(1) + '%"></span></div>' +
+            '<small>' + percentage.toFixed(1) + '% of monthly expenses</small>' +
+            '</div>';
+    }).join("");
 }
 
 
@@ -1316,8 +1350,10 @@ function updateExpenseChart() {
 
     });
 
-    const labels = Object.keys(categoryTotals);
-    const values = Object.values(categoryTotals);
+    const sortedCategories = Object.entries(categoryTotals)
+        .sort(function(a, b) { return b[1] - a[1]; });
+    const labels = sortedCategories.map(function(entry) { return entry[0]; });
+    const values = sortedCategories.map(function(entry) { return entry[1]; });
 
     if (labels.length === 0) {
 
@@ -1481,10 +1517,8 @@ clearFiltersBtn.addEventListener("click", function() {
 });
 
 summaryMonthInput.addEventListener("change", function() {
-
     updateMonthlySummary();
     updateExpenseChart();
-
 });
 
 

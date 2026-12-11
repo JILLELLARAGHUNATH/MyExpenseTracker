@@ -170,53 +170,73 @@
             </section>
 
 
-            <!-- Monthly Summary -->
-            <section id="summaryMonthSection" class="monthly-summary">
+            <!-- Monthly Financial Summary -->
+            <section id="summaryMonthSection" class="monthly-summary summary-page">
 
-                <h2>Monthly Summary</h2>
-
-                <div class="month-summary-controls">
-
-                    <label for="summaryMonth">Select Month:</label>
-
-                    <input type="month" id="summaryMonth">
-
+                <div class="summary-page-heading">
+                    <div>
+                        <h2>Monthly Summary</h2>
+                        <p>Your monthly financial overview</p>
+                    </div>
+                    <label class="summary-month-picker" for="summaryMonth">
+                        <span>Month</span>
+                        <input type="month" id="summaryMonth">
+                    </label>
                 </div>
 
-                <div class="summary">
+                <div class="summary-metric-grid">
+                    <article class="summary-metric income-metric">
+                        <span>Income</span>
+                        <strong id="monthlyIncome">₹0.00</strong>
+                    </article>
+                    <article class="summary-metric expense-metric">
+                        <span>Expenses</span>
+                        <strong id="monthlyExpenses">₹0.00</strong>
+                    </article>
+                    <article class="summary-metric savings-metric">
+                        <span>Net Savings</span>
+                        <strong id="monthlySavings">₹0.00</strong>
+                    </article>
+                    <article class="summary-metric rate-metric">
+                        <span>Savings Rate</span>
+                        <strong id="monthlySavingsRate">0%</strong>
+                    </article>
+                </div>
 
-                    <div class="summary-item">
-                        <span>Monthly Income</span>
-                        <h3 id="monthlyIncome">₹0.00</h3>
+                <div class="summary-stat-card">
+                    <h3>Transaction Statistics</h3>
+                    <div class="summary-stat-grid">
+                        <div><span>Income records</span><strong id="monthlyIncomeCount">0</strong></div>
+                        <div><span>Expense records</span><strong id="monthlyExpenseCount">0</strong></div>
+                        <div><span>Highest expense</span><strong id="monthlyHighestExpense">₹0.00</strong></div>
+                        <div><span>Average expense</span><strong id="monthlyAverageExpense">₹0.00</strong></div>
                     </div>
-
-                    <div class="summary-item">
-                        <span>Monthly Expenses</span>
-                        <h3 id="monthlyExpenses">₹0.00</h3>
-                    </div>
-
-                    <div class="summary-item">
-                        <span>Monthly Savings</span>
-                        <h3 id="monthlySavings">₹0.00</h3>
-                    </div>
-
                 </div>
 
             </section>
 
 
-            <!-- Expense Category Chart -->
-            <section id="summaryChartSection" class="chart-section">
+            <!-- Monthly Expense Analysis -->
+            <section id="summaryChartSection" class="chart-section summary-chart-section">
 
-                <h2>Expense Breakdown</h2>
-
-                <p>See where your money goes</p>
+                <div class="summary-section-heading">
+                    <div>
+                        <h2>Expense Breakdown</h2>
+                        <p>Understand where your money goes</p>
+                    </div>
+                </div>
 
                 <div class="chart-container">
                     <canvas id="expenseChart"></canvas>
                 </div>
+                <div id="chartMessage" role="status"></div>
 
-                <div id="chartMessage"></div>
+                <div class="category-breakdown">
+                    <h3>Category-wise Spending</h3>
+                    <div id="categoryBreakdownList">
+                        <p class="summary-empty-note">No expenses recorded for this month.</p>
+                    </div>
+                </div>
 
             </section>
 
