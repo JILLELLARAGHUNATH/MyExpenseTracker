@@ -144,20 +144,50 @@ const incomeCategories = [
     "Investment"
 ];
 
-const expenseCategories = [
-    "Food (Snacks)",
-    "Travel",
-    "Transfer",
-    "Shopping",
-    "Rent",
-    "Bills",
-    "Entertainment",
-    "Health",
-    "Education",
-    "EMI",
-    "Loan",
-    "Other"
-];
+const expenseCategories = ["Food (Snacks)", "Travel", "Transfer", "Shopping", "Rent", "Bills", "Entertainment", "Health", "Education", "EMI", "Loan", "Other"];
+
+let customCategories = { income: [], expense: [] };
+const ADD_CATEGORY_VALUE = "__add_custom_category__";
+
+async function loadCustomCategories() {
+    const db = await openDatabase();
+    return new Promise(function(resolve, reject) {
+        const tx = db.transaction(["syncMetadata"], "readonly");
+        const request = tx.objectStore("syncMetadata").get("customCategories");
+        request.onsuccess = function() {
+            const value = request.result?.value || {};
+            resolve({ income: Array.isArray(value.income) ? value.income : [],
+                expense: Array.isArray(value.expense) ? value.expense : [] });
+        };
+        request.onerror = function() { reject(request.error); };
+    });
+}
+
+async function saveCustomCategories(shouldSync = true) {
+    const db = await openDatabase();
+    await new Promise(function(resolve, reject) {
+        const tx = db.transaction(["syncMetadata"], "readwrite");
+        tx.objectStore("syncMetadata").put({ key: "customCategories", value: customCategories });
+        tx.oncomplete = resolve;
+        tx.onerror = function() { reject(tx.error); };
+        tx.onabort = function() { reject(tx.error || new Error("Could not save categories.")); };
+    });
+    if (shouldSync) scheduleRealtimeSync();
+}
+
+function addCustomCategory(type) {
+    const entered = prompt("Enter a new " + type + " category:");
+    if (entered === null) return "";
+    const name = entered.trim().replace(/\s+/g, " ");
+    if (!name) { alert("Please enter a category name."); return ""; }
+    const base = type === "income" ? incomeCategories : expenseCategories;
+    if ([...base, ...(customCategories[type] || [])].some(item => item.toLowerCase() === name.toLowerCase())) {
+        alert("This category already exists."); return "";
+    }
+    customCategories[type].push(name);
+    saveCustomCategories().catch(error => { console.error(error); alert("Category could not be saved."); });
+    return name;
+}
 
 // =====================================================
 // 5. UPDATE CATEGORIES
@@ -173,7 +203,7 @@ function updateCategories(type, selectedCategory = "") {
         : expenseCategories;
 
     // Preserve older category values when editing existing transactions.
-    const availableCategories = [...categories];
+    const availableCategories = [...categories, ...(customCategories[type] || [])];
     if (selectedCategory && !availableCategories.includes(selectedCategory)) {
         availableCategories.push(selectedCategory);
     }
@@ -1701,7 +1731,8 @@ async function readLocalRealtimeData() {
 
     return {
         transactions: localTransactions,
-        deletedIds: await getDeletedMap()
+        deletedIds: await getDeletedMap(),
+        customCategories: await loadCustomCategories()
     };
 }
 
@@ -1723,9 +1754,20 @@ function mergeRealtimeRecord(currentData, localData) {
         cloud.deletedIds || {}
     );
 
+    const cloudCategories = cloud.customCategories || {};
+    const localCategories = localData.customCategories || {};
+    const mergedCategories = { income: [], expense: [] };
+    ["income", "expense"].forEach(function(type) {
+        mergedCategories[type] = [...new Set([
+            ...(Array.isArray(cloudCategories[type]) ? cloudCategories[type] : []),
+            ...(Array.isArray(localCategories[type]) ? localCategories[type] : [])
+        ])];
+    });
+
     return {
         transactions: realtimeDataToMap(merged.transactions),
         deletedIds: merged.deletedIds,
+        customCategories: mergedCategories,
         updatedAt: Date.now()
     };
 }
@@ -1777,6 +1819,15 @@ async function initializeRealtimeSync() {
                 remoteData.deletedIds || {}
             );
 
+            const remoteCategories = remoteData.customCategories || {};
+            customCategories = { income: [], expense: [] };
+            ["income", "expense"].forEach(function(type) {
+                customCategories[type] = [...new Set([
+                    ...(local.customCategories?.[type] || []),
+                    ...(remoteCategories[type] || [])
+                ])];
+            });
+            await saveCustomCategories();
             await saveMergedData(merged);
             transactions = merged.transactions;
             updateDashboard();
@@ -1979,6 +2030,7 @@ async function handleGoogleCredential(response) {
             await openDatabase();
             await migrateOriginalAccountData();
             await loadTransactions();
+            customCategories = await loadCustomCategories();
             await initializeRealtimeSync();
         } catch (firebaseError) {
             console.error("Firebase realtime connection could not be established:", firebaseError);
@@ -1987,6 +2039,7 @@ async function handleGoogleCredential(response) {
             await openDatabase();
             await migrateOriginalAccountData();
             await loadTransactions();
+            customCategories = await loadCustomCategories();
         }
 
         accountEmail.textContent = currentUser.email;
