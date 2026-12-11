@@ -131,31 +131,30 @@ const logoutBtn = document.getElementById("logoutBtn");
 
 const incomeCategories = [
     "Salary",
-    "Freelance",
     "Business",
-    "Investment",
-    "Gift",
-    "Other Income"
+    "Investment"
 ];
 
 const expenseCategories = [
-    "Food",
+    "Food (Snacks)",
     "Travel",
+    "Transfer",
     "Shopping",
-    "Bills",
     "Rent",
+    "Bills",
     "Entertainment",
     "Health",
     "Education",
-    "Other Expense"
+    "EMI",
+    "Loan",
+    "Other"
 ];
-
 
 // =====================================================
 // 5. UPDATE CATEGORIES
 // =====================================================
 
-function updateCategories(type) {
+function updateCategories(type, selectedCategory = "") {
 
     categoryInput.innerHTML =
         '<option value="">Select category</option>';
@@ -164,16 +163,24 @@ function updateCategories(type) {
         ? incomeCategories
         : expenseCategories;
 
-    categories.forEach(function(category) {
+    // Preserve older category values when editing existing transactions.
+    const availableCategories = [...categories];
+    if (selectedCategory && !availableCategories.includes(selectedCategory)) {
+        availableCategories.push(selectedCategory);
+    }
+
+    availableCategories.forEach(function(category) {
 
         const option = document.createElement("option");
-
-        option.value = category;
+        option.value = category === "Food (Snacks)" ? "Food" : category;
         option.textContent = category;
-
         categoryInput.appendChild(option);
 
     });
+
+    if (selectedCategory) {
+        categoryInput.value = selectedCategory;
+    }
 
 }
 
@@ -1128,7 +1135,7 @@ function displayTransactions() {
 
             formTitle.textContent = "Edit Transaction";
 
-            updateCategories(transaction.type);
+            updateCategories(transaction.type, transaction.category);
 
             amountInput.value = transaction.amount;
             categoryInput.value = transaction.category;
