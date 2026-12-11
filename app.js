@@ -13,6 +13,28 @@ const GOOGLE_SCOPE =
 
 const CLOUD_FILE_NAME = "my-expense-tracker-data.json";
 
+// Firebase web configuration. These identify the project; database access
+// is protected by Firebase Authentication and Realtime Database rules.
+const FIREBASE_CONFIG = {
+    apiKey: "AIzaSyD4hHvcE0jILdczZHvbNtfktElWrBVw-FE",
+    authDomain: "myexpensetracker-f59d6.firebaseapp.com",
+    databaseURL: "https://myexpensetracker-f59d6-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "myexpensetracker-f59d6",
+    storageBucket: "myexpensetracker-f59d6.firebasestorage.app",
+    messagingSenderId: "493453686739",
+    appId: "1:493453686739:web:9287db35f9fbfd64f06126"
+};
+
+let firebaseApp = null;
+let firebaseAuth = null;
+let firebaseDatabase = null;
+let realtimeUserRef = null;
+let realtimeListener = null;
+let realtimeSyncTimer = null;
+let realtimeSyncInProgress = false;
+let realtimeSyncPending = false;
+let realtimeReady = false;
+
 
 // Google authentication
 let googleTokenClient = null;
@@ -1460,6 +1482,244 @@ backupFileInput.addEventListener("change", async function() {
 
 
 // =====================================================
+// FIREBASE INITIALIZATION AND REALTIME SYNCHRONIZATION
+// =====================================================
+
+async function initializeFirebaseServices() {
+    if (firebaseAuth && firebaseDatabase) return;
+
+    if (!window.firebase) {
+        throw new Error("Firebase SDK did not load. Check your internet connection.");
+    }
+
+    firebaseApp = firebase.apps.length
+        ? firebase.app()
+        : firebase.initializeApp(FIREBASE_CONFIG);
+
+    firebaseAuth = firebaseApp.auth();
+    firebaseDatabase = firebaseApp.database();
+
+    await firebaseAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+}
+
+function waitForInitialFirebaseAuthState() {
+    return new Promise(function(resolve) {
+        if (!firebaseAuth) {
+            resolve(null);
+            return;
+        }
+
+        let unsubscribe = null;
+        const timeout = setTimeout(function() {
+            if (unsubscribe) unsubscribe();
+            resolve(firebaseAuth.currentUser || null);
+        }, 8000);
+
+        unsubscribe = firebaseAuth.onAuthStateChanged(function(user) {
+            clearTimeout(timeout);
+            if (unsubscribe) unsubscribe();
+            resolve(user || null);
+        }, function(error) {
+            clearTimeout(timeout);
+            console.error("Firebase auth state error:", error);
+            resolve(firebaseAuth.currentUser || null);
+        });
+    });
+}
+
+async function signIntoFirebaseWithGoogle(idToken) {
+    await initializeFirebaseServices();
+
+    const credential = firebase.auth.GoogleAuthProvider.credential(idToken);
+    const result = await firebaseAuth.signInWithCredential(credential);
+    const firebaseUser = result.user;
+
+    const googleProvider = firebaseUser.providerData.find(function(provider) {
+        return provider.providerId === "google.com";
+    });
+
+    if (!googleProvider || googleProvider.uid !== currentUser.sub) {
+        await firebaseAuth.signOut();
+        throw new Error("Firebase Google account does not match the signed-in Expense Tracker account.");
+    }
+
+    return firebaseUser;
+}
+
+async function readLocalRealtimeData() {
+    const db = await openDatabase();
+
+    const localTransactions = await new Promise(function(resolve, reject) {
+        const tx = db.transaction(["transactions"], "readonly");
+        const request = tx.objectStore("transactions").getAll();
+        request.onsuccess = function() { resolve(request.result || []); };
+        request.onerror = function() { reject(request.error); };
+    });
+
+    return {
+        transactions: localTransactions,
+        deletedIds: await getDeletedMap()
+    };
+}
+
+function realtimeDataToMap(items) {
+    const result = {};
+    (items || []).forEach(function(item) {
+        result[String(item.id)] = item;
+    });
+    return result;
+}
+
+function mergeRealtimeRecord(currentData, localData) {
+    const cloud = currentData || {};
+    const cloudTransactions = Object.values(cloud.transactions || {});
+    const merged = mergeTransactions(
+        localData.transactions,
+        cloudTransactions,
+        localData.deletedIds || {},
+        cloud.deletedIds || {}
+    );
+
+    return {
+        transactions: realtimeDataToMap(merged.transactions),
+        deletedIds: merged.deletedIds,
+        updatedAt: Date.now()
+    };
+}
+
+async function initializeRealtimeSync() {
+    if (!firebaseAuth || !firebaseAuth.currentUser || !currentUser || !currentUser.sub) {
+        throw new Error("Firebase authentication is not available for this account.");
+    }
+
+    const googleProvider = firebaseAuth.currentUser.providerData.find(function(provider) {
+        return provider.providerId === "google.com";
+    });
+
+    if (!googleProvider || googleProvider.uid !== currentUser.sub) {
+        throw new Error("Firebase account does not match the current Google account. Sign out and sign in again.");
+    }
+
+    stopRealtimeSync();
+
+    const uid = firebaseAuth.currentUser.uid;
+    const userRef = firebaseDatabase.ref("users/" + uid);
+    realtimeUserRef = userRef;
+
+    // Merge this device's existing IndexedDB records with data already
+    // uploaded by another device before listening for future changes.
+    const localData = await readLocalRealtimeData();
+    await userRef.transaction(function(currentData) {
+        return mergeRealtimeRecord(currentData, localData);
+    });
+
+    if (!firebaseAuth.currentUser || firebaseAuth.currentUser.uid !== uid ||
+        realtimeUserRef !== userRef) {
+        return;
+    }
+
+    realtimeListener = async function(snapshot) {
+        if (!currentUser || !firebaseAuth || !firebaseAuth.currentUser ||
+            firebaseAuth.currentUser.uid !== uid) {
+            return;
+        }
+
+        try {
+            const remoteData = snapshot.val() || {};
+            const local = await readLocalRealtimeData();
+            const merged = mergeTransactions(
+                local.transactions,
+                Object.values(remoteData.transactions || {}),
+                local.deletedIds || {},
+                remoteData.deletedIds || {}
+            );
+
+            await saveMergedData(merged);
+            transactions = merged.transactions;
+            updateDashboard();
+            setSyncStatus("Realtime sync connected. Changes sync automatically across your devices.");
+        } catch (error) {
+            console.error("Realtime update could not be applied:", error);
+            setSyncStatus("Realtime update failed: " + error.message);
+        }
+    };
+
+    realtimeUserRef.on("value", realtimeListener, function(error) {
+        console.error("Firebase realtime listener failed:", error);
+        setSyncStatus("Realtime sync error: " + error.message);
+    });
+
+    realtimeReady = true;
+    console.log("Firebase realtime synchronization connected for:", currentUser.email);
+}
+
+function stopRealtimeSync() {
+    clearTimeout(realtimeSyncTimer);
+    realtimeSyncTimer = null;
+
+    if (realtimeUserRef && realtimeListener) {
+        realtimeUserRef.off("value", realtimeListener);
+    }
+
+    realtimeUserRef = null;
+    realtimeListener = null;
+    realtimeSyncPending = false;
+    realtimeReady = false;
+}
+
+async function runRealtimeSync() {
+    if (!realtimeReady || !realtimeUserRef || realtimeSyncInProgress ||
+        !currentUser || !navigator.onLine) {
+        return;
+    }
+
+    const targetRef = realtimeUserRef;
+    const targetUid = firebaseAuth && firebaseAuth.currentUser
+        ? firebaseAuth.currentUser.uid
+        : null;
+
+    realtimeSyncInProgress = true;
+    realtimeSyncPending = false;
+
+    try {
+        const localData = await readLocalRealtimeData();
+
+        // Prevent an in-flight write from one account being sent after logout
+        // or an account switch.
+        if (!targetRef || targetRef !== realtimeUserRef ||
+            !firebaseAuth || !firebaseAuth.currentUser ||
+            firebaseAuth.currentUser.uid !== targetUid) {
+            return;
+        }
+
+        await targetRef.transaction(function(currentData) {
+            return mergeRealtimeRecord(currentData, localData);
+        });
+    } catch (error) {
+        console.error("Firebase realtime write failed:", error);
+        setSyncStatus("Realtime sync failed: " + error.message);
+    } finally {
+        realtimeSyncInProgress = false;
+        if (realtimeSyncPending) {
+            scheduleRealtimeSync();
+        }
+    }
+}
+
+function scheduleRealtimeSync() {
+    if (!realtimeReady || !navigator.onLine) return;
+
+    realtimeSyncPending = true;
+    clearTimeout(realtimeSyncTimer);
+    realtimeSyncTimer = setTimeout(function() {
+        if (!realtimeSyncInProgress) {
+            runRealtimeSync();
+        }
+    }, 400);
+}
+
+
+// =====================================================
 // 26. GOOGLE IDENTITY SERVICES LOADER
 // =====================================================
 
@@ -1570,16 +1830,30 @@ async function handleGoogleCredential(response) {
         tokenExpiresAt = 0;
         cloudFileId = null;
 
-        await openDatabase();
-        await migrateOriginalAccountData();
-        await loadTransactions();
+        let firebaseConnectionMessage = "";
+        try {
+            await signIntoFirebaseWithGoogle(response.credential);
+            await openDatabase();
+            await migrateOriginalAccountData();
+            await loadTransactions();
+            await initializeRealtimeSync();
+        } catch (firebaseError) {
+            console.error("Firebase realtime connection could not be established:", firebaseError);
+            firebaseConnectionMessage = " Firebase realtime is not connected: " + firebaseError.message;
+            // Preserve the existing local login and records if Firebase needs setup.
+            await openDatabase();
+            await migrateOriginalAccountData();
+            await loadTransactions();
+        }
 
         accountEmail.textContent = currentUser.email;
         loginScreen.classList.add("hidden");
         dashboardScreen.classList.remove("hidden");
         syncGoogleDriveBtn.disabled = false;
         loginStatus.textContent = "";
-        setSyncStatus("Signed in. Click Sync Now when you want to connect Google Drive.");
+        setSyncStatus(firebaseConnectionMessage
+            ? "Signed in. Changes are saved locally." + firebaseConnectionMessage
+            : "Realtime sync connected. Changes sync automatically across your devices.");
         console.log("Signed in successfully:", currentUser.email);
     } catch (error) {
         console.error("Google sign-in error:", error);
@@ -1660,6 +1934,16 @@ async function logoutUser() {
 
     if (!confirmLogout) {
         return;
+    }
+
+    // Stop Firebase listeners and clear the persisted Firebase account session.
+    stopRealtimeSync();
+    if (firebaseAuth) {
+        try {
+            await firebaseAuth.signOut();
+        } catch (firebaseSignOutError) {
+            console.error("Firebase sign-out failed:", firebaseSignOutError);
+        }
     }
 
     // Revoke the server-managed login session. (Cookie is HttpOnly.)
@@ -2356,6 +2640,8 @@ if (!currentUser || !currentUser.sub) {
 
         });
 
+        scheduleRealtimeSync();
+
         setSyncStatus(
             "Synced successfully at " +
             new Date().toLocaleTimeString()
@@ -2411,6 +2697,9 @@ function setSyncStatus(message) {
 // =====================================================
 
 function scheduleCloudSync() {
+
+    // Firebase handles event-driven cross-device synchronization.
+    scheduleRealtimeSync();
 
     if (!googleAccessToken) {
 
@@ -2475,6 +2764,10 @@ window.addEventListener("online", function() {
 
     setSyncStatus("Internet restored. Preparing synchronization...");
 
+    if (realtimeReady) {
+        scheduleRealtimeSync();
+    }
+
     if (googleAccessToken) {
 
         scheduleCloudSync();
@@ -2504,6 +2797,13 @@ window.addEventListener("offline", function() {
 
 async function startApplication() {
     try {
+        try {
+            await initializeFirebaseServices();
+        } catch (firebaseInitError) {
+            // Firebase must not prevent the existing Google/local app login.
+            console.error("Firebase SDK initialization failed:", firebaseInitError);
+        }
+
         loginScreen.classList.add("hidden");
         dashboardScreen.classList.add("hidden");
         syncGoogleDriveBtn.disabled = true;
@@ -2528,7 +2828,23 @@ async function startApplication() {
                     accountEmail.textContent = currentUser.email;
                     dashboardScreen.classList.remove("hidden");
                     syncGoogleDriveBtn.disabled = false;
-                    setSyncStatus("Session restored. Click Sync Now to connect Google Drive.");
+
+                    const firebaseUser = await waitForInitialFirebaseAuthState();
+                    const googleProvider = firebaseUser && firebaseUser.providerData.find(function(provider) {
+                        return provider.providerId === "google.com";
+                    });
+
+                    if (googleProvider && googleProvider.uid === currentUser.sub) {
+                        try {
+                            await initializeRealtimeSync();
+                        } catch (realtimeError) {
+                            console.error("Could not restore realtime sync:", realtimeError);
+                            setSyncStatus("Signed in. Realtime sync could not start: " + realtimeError.message);
+                        }
+                    } else {
+                        setSyncStatus("Session restored. Sign out and sign in again to activate realtime synchronization on this device.");
+                    }
+
                     console.log("Login session restored:", currentUser.email);
                     return;
                 }
