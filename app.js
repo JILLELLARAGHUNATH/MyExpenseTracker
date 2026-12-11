@@ -2170,7 +2170,9 @@ async function initializeRealtimeSync() {
                     ...(remoteCategories[type] || [])
                 ])];
             });
-            await saveCustomCategories();
+            // Applying a remote snapshot must not schedule another cloud write.
+            // Otherwise each Firebase value event can trigger an endless sync loop.
+            await saveCustomCategories(false);
             await saveMergedData(merged);
             transactions = merged.transactions;
             updateDashboard();
