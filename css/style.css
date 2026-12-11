@@ -547,6 +547,12 @@ footer {
     height: 16px;
 }
 
+/* Swipe gestures replace the visible edit/delete buttons. Keep the buttons in the DOM
+   so swipe handlers can reuse their existing edit and delete logic. */
+.transaction-actions {
+    display: none !important;
+}
+
 /* Allow vertical page scrolling while supporting horizontal transaction swipes. */
 .transaction-item {
     touch-action: pan-y;
