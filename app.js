@@ -69,6 +69,13 @@ const addIncomeBtn = document.getElementById("addIncome");
 const addExpenseBtn = document.getElementById("addExpense");
 
 const transactionForm = document.getElementById("transactionForm");
+const transactionFormHome = transactionForm.parentNode;
+const transactionFormHomeAnchor = transactionForm.nextSibling;
+
+function restoreTransactionForm() {
+    transactionForm.classList.remove("inline-edit-form");
+    transactionFormHome.insertBefore(transactionForm, transactionFormHomeAnchor);
+}
 const formTitle = document.getElementById("formTitle");
 
 const cancelBtn = document.getElementById("cancelForm");
@@ -193,6 +200,7 @@ function updateCategories(type, selectedCategory = "") {
 
 addIncomeBtn.addEventListener("click", function() {
 
+    restoreTransactionForm();
     editingTransactionId = null;
     currentType = "income";
 
@@ -215,6 +223,7 @@ addIncomeBtn.addEventListener("click", function() {
 
 addExpenseBtn.addEventListener("click", function() {
 
+    restoreTransactionForm();
     editingTransactionId = null;
     currentType = "expense";
 
@@ -238,6 +247,7 @@ addExpenseBtn.addEventListener("click", function() {
 cancelBtn.addEventListener("click", function() {
 
     transactionForm.classList.add("hidden");
+    restoreTransactionForm();
 
     expenseForm.reset();
 
@@ -716,6 +726,7 @@ expenseForm.addEventListener("submit", async function(event) {
             expenseForm.reset();
 
             transactionForm.classList.add("hidden");
+            restoreTransactionForm();
 
             loadTransactions();
 
@@ -1144,6 +1155,8 @@ function displayTransactions() {
             descriptionInput.value = transaction.description || "";
             dateInput.value = transaction.date;
 
+            item.appendChild(transactionForm);
+            transactionForm.classList.add("inline-edit-form");
             transactionForm.classList.remove("hidden");
 
         });

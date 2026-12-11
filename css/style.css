@@ -854,3 +854,40 @@ footer {
 .filter-container[hidden] {
     display: none !important;
 }
+/* Inline transaction editing keeps the editor beside the selected record. */
+.transaction-item:has(.inline-edit-form) {
+    overflow: visible;
+    background: #ffffff;
+    border-color: #bfdbfe;
+    box-shadow: 0 4px 18px rgba(37, 99, 235, 0.08);
+}
+.transaction-item:has(.inline-edit-form) .transaction-card-content {
+    border-bottom: 1px solid #e5e7eb;
+    border-radius: 12px 12px 0 0;
+}
+.transaction-item .inline-edit-form {
+    display: block;
+    margin: 0;
+    padding: 18px 16px;
+    border: 0;
+    border-radius: 0 0 12px 12px;
+    box-shadow: none;
+    background: #ffffff;
+}
+.transaction-item .inline-edit-form h2 {
+    margin-bottom: 12px;
+    font-size: 16px;
+}
+.transaction-item .inline-edit-form label {
+    margin-top: 12px;
+}
+.transaction-item .inline-edit-form input,
+.transaction-item .inline-edit-form select {
+    min-height: 42px;
+}
+.transaction-item .inline-edit-form .form-actions {
+    position: sticky;
+    bottom: 0;
+    padding-top: 10px;
+    background: #ffffff;
+}
