@@ -1686,10 +1686,7 @@ async function initializeGoogleSignIn() {
 
         });
 
-        // Attempt to restore the previously authorized Google account.
-        // The manual Google button remains available if automatic sign-in is unavailable.
-        google.accounts.id.prompt();
-
+        // Render the manual sign-in button before requesting automatic sign-in.
         google.accounts.id.renderButton(
             googleSignInButton,
             {
@@ -1700,6 +1697,22 @@ async function initializeGoogleSignIn() {
                 width: 300
             }
         );
+
+        // Attempt to restore the previously authorized Google account.
+        // Keep the manual button available if automatic sign-in is unavailable.
+        google.accounts.id.prompt(function(notification) {
+            if (notification.isNotDisplayed()) {
+                console.warn(
+                    "Google One Tap was not displayed:",
+                    notification.getNotDisplayedReason()
+                );
+            } else if (notification.isSkippedMoment()) {
+                console.warn(
+                    "Google One Tap was skipped:",
+                    notification.getSkippedReason()
+                );
+            }
+        });
 
         loginStatus.textContent = "Sign in with your Google account.";
 
