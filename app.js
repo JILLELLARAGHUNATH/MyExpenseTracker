@@ -988,6 +988,11 @@ function displayTransactions() {
         const color = isIncome ? "green" : "red";
 
         item.innerHTML = `
+            <div class="swipe-action-bg" aria-hidden="true">
+                <div class="swipe-delete-hint"><svg class="swipe-hint-icon" viewBox="0 0 24 24"><path d="M3 6h18m-2 0-1 14H6L5 6m4 0V4h6v2"/></svg><span>Delete</span><b>→</b></div>
+                <div class="swipe-edit-hint"><b>←</b><svg class="swipe-hint-icon" viewBox="0 0 24 24"><path d="m15 5 4 4M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16l-1 4z"/></svg><span>Edit</span></div>
+            </div>
+            <div class="transaction-card-content">
             <div class="transaction-details">
 
                 <strong>${escapeHTML(transaction.category)}</strong>
@@ -1017,6 +1022,7 @@ function displayTransactions() {
                 </div>
 
             </div>
+            </div>
         `;
 
         transactionList.appendChild(item);
@@ -1028,9 +1034,30 @@ function displayTransactions() {
 
         deleteBtn.addEventListener("click", async function() {
 
-            const confirmDelete = confirm(
-                "Are you sure you want to delete this transaction?"
-            );
+            const deleteDialog = document.getElementById("deleteConfirmDialog");
+            const deleteDialogMessage = document.getElementById("deleteDialogMessage");
+            const cancelDeleteBtn = document.getElementById("cancelDeleteBtn");
+            const confirmDeleteBtn = document.getElementById("confirmDeleteBtn");
+
+            deleteDialogMessage.textContent =
+                "Delete " + transaction.category + " (" +
+                formatCurrency(Number(transaction.amount)) +
+                ")? This action cannot be undone.";
+
+            const confirmDelete = await new Promise(function(resolve) {
+                function finishDialog(shouldDelete) {
+                    deleteDialog.close();
+                    resolve(shouldDelete);
+                }
+
+                cancelDeleteBtn.onclick = function() { finishDialog(false); };
+                confirmDeleteBtn.onclick = function() { finishDialog(true); };
+                deleteDialog.oncancel = function(event) {
+                    event.preventDefault();
+                    finishDialog(false);
+                };
+                deleteDialog.showModal();
+            });
 
             if (!confirmDelete) return;
 
@@ -1113,6 +1140,7 @@ function displayTransactions() {
         });
 
         // Swipe right to delete, swipe left to edit.
+        const swipeContent = item.querySelector(".transaction-card-content");
         let swipeStartX = 0;
         let swipeStartY = 0;
         let swipeCurrentX = 0;
@@ -1138,8 +1166,8 @@ function displayTransactions() {
             if (!swipeDirectionLocked) {
                 if (Math.abs(deltaY) > 12 && Math.abs(deltaY) > Math.abs(deltaX)) {
                     swipeActive = false;
-                    item.classList.remove("swiping");
-                    item.style.transform = "";
+                    item.classList.remove("swiping", "swipe-delete-active", "swipe-edit-active");
+                    swipeContent.style.transform = "";
                     return;
                 }
                 if (Math.abs(deltaX) > 10) swipeDirectionLocked = true;
@@ -1148,16 +1176,18 @@ function displayTransactions() {
             if (swipeDirectionLocked) {
                 event.preventDefault();
                 swipeCurrentX = event.clientX;
-                item.style.transform = "translateX(" + Math.max(-120, Math.min(120, deltaX)) + "px)";
+                item.classList.toggle("swipe-delete-active", deltaX > 12);
+                item.classList.toggle("swipe-edit-active", deltaX < -12);
+                swipeContent.style.transform = "translateX(" + Math.max(-120, Math.min(120, deltaX)) + "px)";
             }
         });
 
         function finishTransactionSwipe() {
             if (!swipeActive) return;
             swipeActive = false;
-            item.classList.remove("swiping");
+            item.classList.remove("swiping", "swipe-delete-active", "swipe-edit-active");
             const distance = swipeCurrentX - swipeStartX;
-            item.style.transform = "";
+            swipeContent.style.transform = "";
 
             if (distance >= 80) {
                 deleteBtn.click();
@@ -1169,8 +1199,8 @@ function displayTransactions() {
         item.addEventListener("pointerup", finishTransactionSwipe);
         item.addEventListener("pointercancel", function() {
             swipeActive = false;
-            item.classList.remove("swiping");
-            item.style.transform = "";
+            item.classList.remove("swiping", "swipe-delete-active", "swipe-edit-active");
+            swipeContent.style.transform = "";
         });
 
     });

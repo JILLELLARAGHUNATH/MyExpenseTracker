@@ -234,15 +234,17 @@
 
 
                 <!-- Transaction Filters -->
+                <p class="filter-caption">Search and narrow your transactions</p>
                 <div class="filter-container">
 
                     <input
                         type="text"
                         id="searchTransaction"
                         placeholder="Search transactions..."
+                        aria-label="Search transactions"
                     >
 
-                    <select id="typeFilter">
+                    <select id="typeFilter" aria-label="Filter by transaction type">
 
                         <option value="all">All Transactions</option>
                         <option value="income">Income</option>
@@ -250,7 +252,7 @@
 
                     </select>
 
-                    <select id="categoryFilter">
+                    <select id="categoryFilter" aria-label="Filter by category">
 
                         <option value="all">All Categories</option>
 
@@ -259,6 +261,7 @@
                     <input
                         type="month"
                         id="monthFilter"
+                        aria-label="Filter by month"
                     >
 
                     <button
@@ -362,6 +365,19 @@
 
             </section>
 
+
+            <!-- Custom transaction delete confirmation -->
+            <dialog id="deleteConfirmDialog" class="confirm-dialog" aria-labelledby="deleteDialogTitle">
+                <div class="confirm-dialog-icon" aria-hidden="true">
+                    <svg class="ui-icon" viewBox="0 0 24 24"><path d="M3 6h18m-2 0-1 14H6L5 6m4 0V4h6v2"/></svg>
+                </div>
+                <h2 id="deleteDialogTitle">Delete transaction?</h2>
+                <p id="deleteDialogMessage">This transaction will be permanently deleted.</p>
+                <div class="confirm-dialog-actions">
+                    <button type="button" id="cancelDeleteBtn" class="cancel-btn">Cancel</button>
+                    <button type="button" id="confirmDeleteBtn" class="confirm-delete-btn">Delete</button>
+                </div>
+            </dialog>
 
             <!-- Footer -->
             <footer>
