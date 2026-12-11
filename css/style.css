@@ -721,7 +721,8 @@ footer {
         padding: 16px 14px calc(96px + env(safe-area-inset-bottom));
     }
     .header { margin: 8px 0 18px; }
-    .header .profile-menu-wrapper { display: none; }
+    .header .profile-menu-wrapper { display: block; }
+    .header .profile-menu-wrapper > #profileMenuBtn { display: none; }
     .mobile-bottom-nav {
         position: fixed;
         z-index: 1000;
