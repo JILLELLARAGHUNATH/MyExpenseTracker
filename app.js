@@ -1616,7 +1616,16 @@ async function initializeGoogleSignIn() {
 
         });
 
-        // Use only the manual Google button. Drive authorization is requested separately by Sync Now.`r`n        google.accounts.id.renderButton(googleSignInButton, {`r`n            theme: "filled_black",`r`n            size: "large",`r`n            shape: "rectangular",`r`n            text: "signin_with",`r`n            width: 300`r`n        });`r`n`r`n        loginStatus.textContent = "Sign in with your Google account.";
+        // Use only the manual Google button. Drive authorization is requested separately by Sync Now.
+        google.accounts.id.renderButton(googleSignInButton, {
+            theme: "filled_black",
+            size: "large",
+            shape: "rectangular",
+            text: "signin_with",
+            width: 300
+        });
+
+        loginStatus.textContent = "Sign in with your Google account.";
 
         console.log("Google sign-in initialized.");
 
@@ -1653,7 +1662,12 @@ function logoutUser() {
         return;
     }
 
-    // Revoke the server-managed login session. (Cookie is HttpOnly.)`r`n    fetch("/api/session", { method: "DELETE" }).catch(function(error) {`r`n        console.error("Unable to clear server session:", error);`r`n    });`r`n`r`n    // Stop pending automatic synchronization.
+    // Revoke the server-managed login session. (Cookie is HttpOnly.)
+    fetch("/api/session", { method: "DELETE" }).catch(function(error) {
+        console.error("Unable to clear server session:", error);
+    });
+
+    // Stop pending automatic synchronization.
     clearTimeout(syncTimer);
     syncTimer = null;
 
