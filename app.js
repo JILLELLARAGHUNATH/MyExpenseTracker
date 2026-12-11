@@ -139,6 +139,16 @@ const loginStatus = document.getElementById("loginStatus");
 
 const accountEmail = document.getElementById("accountEmail");
 const logoutBtn = document.getElementById("logoutBtn");
+const profileLogoutBtn = document.getElementById("profileLogoutBtn");
+const profileDisplayName = document.getElementById("profileDisplayName");
+const profileEmail = document.getElementById("profileEmail");
+const profileInitials = document.getElementById("profileInitials");
+const profilePhoto = document.getElementById("profilePhoto");
+const profileTransactionCount = document.getElementById("profileTransactionCount");
+const profileIncomeCount = document.getElementById("profileIncomeCount");
+const profileExpenseCount = document.getElementById("profileExpenseCount");
+const profileNetworkStatus = document.getElementById("profileNetworkStatus");
+const profileSyncStatus = document.getElementById("profileSyncStatus");
 
 // =====================================================
 // 4. CATEGORIES
@@ -880,7 +890,52 @@ function updateDashboard() {
     updateCategoryFilter();
     displayTransactions();
     updateExpenseChart();
+    updateProfileOverview();
 
+}
+
+function updateProfileOverview() {
+    if (!profileTransactionCount) return;
+
+    profileTransactionCount.textContent = String(transactions.length);
+    profileIncomeCount.textContent = String(transactions.filter(item => item.type === "income").length);
+    profileExpenseCount.textContent = String(transactions.filter(item => item.type === "expense").length);
+
+    profileNetworkStatus.textContent = navigator.onLine ? "Connected" : "Offline";
+    profileNetworkStatus.classList.toggle("profile-status-active", navigator.onLine);
+    profileNetworkStatus.classList.toggle("profile-status-warning", !navigator.onLine);
+
+    profileSyncStatus.textContent = realtimeReady
+        ? "Connected · Automatic"
+        : "Waiting for connection";
+    profileSyncStatus.classList.toggle("profile-status-active", realtimeReady);
+    profileSyncStatus.classList.toggle("profile-status-warning", !realtimeReady);
+
+    if (currentUser) {
+        const displayName = currentUser.name || currentUser.given_name ||
+            (currentUser.email ? currentUser.email.split("@")[0] : "Your Account");
+        profileDisplayName.textContent = displayName;
+        profileEmail.textContent = currentUser.email || "Google account";
+
+        const initials = displayName.trim().split(/\\s+/)
+            .slice(0, 2).map(part => part.charAt(0).toUpperCase()).join("") || "U";
+        profileInitials.textContent = initials;
+
+        const photoUrl = currentUser.picture || currentUser.photoURL || "";
+        if (photoUrl && /^https:\/\//i.test(photoUrl)) {
+            profilePhoto.src = photoUrl;
+            profilePhoto.hidden = false;
+            profileInitials.hidden = true;
+            profilePhoto.onerror = function() {
+                profilePhoto.hidden = true;
+                profileInitials.hidden = false;
+            };
+        } else {
+            profilePhoto.removeAttribute("src");
+            profilePhoto.hidden = true;
+            profileInitials.hidden = false;
+        }
+    }
 }
 
 
@@ -2257,6 +2312,13 @@ async function logoutUser() {
 
 // Logout button event.
 logoutBtn.addEventListener("click", logoutUser);
+profileLogoutBtn.addEventListener("click", logoutUser);
+document.getElementById("profileExportBackup").addEventListener("click", function() {
+    exportBackupBtn.click();
+});
+document.getElementById("profileImportBackup").addEventListener("click", function() {
+    importBackupBtn.click();
+});
 
 // Profile dropdown menu: account details, backup, restore and logout.
 const profileMenuBtn = document.getElementById("profileMenuBtn");
@@ -2976,6 +3038,13 @@ if (!currentUser || !currentUser.sub) {
 function setSyncStatus(message) {
 
     syncStatus.textContent = message;
+    if (profileSyncStatus) {
+        profileSyncStatus.textContent = message;
+        profileSyncStatus.classList.toggle("profile-status-warning",
+            /failed|offline|not connected|could not/i.test(message));
+        profileSyncStatus.classList.toggle("profile-status-active",
+            /connected|successfully/i.test(message));
+    }
 
     console.log("Sync status:", message);
 
@@ -3052,6 +3121,7 @@ syncGoogleDriveBtn.addEventListener("click", async function() {
 
 window.addEventListener("online", function() {
 
+    updateProfileOverview();
     setSyncStatus("Internet restored. Preparing synchronization...");
 
     if (realtimeReady) {
@@ -3074,6 +3144,7 @@ window.addEventListener("online", function() {
 
 window.addEventListener("offline", function() {
 
+    updateProfileOverview();
     setSyncStatus(
         "You are offline. Transactions will remain saved on this device."
     );
@@ -3091,7 +3162,8 @@ window.addEventListener("offline", function() {
     const viewSections = {
         home: ["homeBalanceSection", "homeActionsSection"],
         transactions: ["transactionsSection"],
-        summary: ["summaryMonthSection", "summaryChartSection"]
+        summary: ["summaryMonthSection", "summaryChartSection"],
+        profile: ["profileSection"]
     };
 
     function setMobileView(view) {
@@ -3129,18 +3201,8 @@ window.addEventListener("offline", function() {
         if (!button) return;
         const view = button.dataset.view;
 
-        if (view === "profile") {
-            const dropdown = document.getElementById("profileDropdown");
-            const profileButton = document.getElementById("profileMenuBtn");
-            if (!dropdown) return;
-            const opening = dropdown.classList.contains("hidden");
-            dropdown.classList.toggle("hidden", !opening);
-            document.body.classList.toggle("mobile-profile-open", opening);
-            button.classList.toggle("active", opening);
-            if (profileButton) profileButton.setAttribute("aria-expanded", String(opening));
-            return;
-        }
         setMobileView(view);
+        if (view === "profile") updateProfileOverview();
     });
 
     document.addEventListener("click", function(event) {

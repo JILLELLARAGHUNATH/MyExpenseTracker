@@ -241,6 +241,67 @@
             </section>
 
 
+            <!-- Profile -->
+            <section id="profileSection" class="profile-page mobile-view-hidden">
+                <div class="profile-page-heading">
+                    <h2>My Profile</h2>
+                    <p>Account, preferences and data management</p>
+                </div>
+
+                <article class="profile-account-card">
+                    <div class="profile-avatar" id="profileAvatar" aria-hidden="true">
+                        <img id="profilePhoto" alt="" hidden>
+                        <span id="profileInitials">U</span>
+                    </div>
+                    <div class="profile-account-details">
+                        <h3 id="profileDisplayName">Your Account</h3>
+                        <p id="profileEmail">—</p>
+                        <span class="profile-provider-label">Google account</span>
+                    </div>
+                </article>
+
+                <article class="profile-info-card">
+                    <h3>Account overview</h3>
+                    <div class="profile-info-row"><span>Account status</span><strong class="profile-status-active">Signed in</strong></div>
+                    <div class="profile-info-row"><span>Currency</span><strong>Indian Rupee (₹)</strong></div>
+                    <div class="profile-info-row"><span>Total transactions</span><strong id="profileTransactionCount">0</strong></div>
+                    <div class="profile-info-row"><span>Income records</span><strong id="profileIncomeCount">0</strong></div>
+                    <div class="profile-info-row"><span>Expense records</span><strong id="profileExpenseCount">0</strong></div>
+                </article>
+
+                <article class="profile-info-card">
+                    <h3>Data management</h3>
+                    <p class="profile-card-description">Keep a copy of your records or restore them from a previous backup.</p>
+                    <button type="button" id="profileExportBackup" class="profile-action-btn">
+                        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 17v4h14v-4"/></svg>
+                        Download backup
+                    </button>
+                    <button type="button" id="profileImportBackup" class="profile-action-btn">
+                        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M5 17v4h14v-4"/></svg>
+                        Restore from backup
+                    </button>
+                </article>
+
+                <article class="profile-info-card">
+                    <h3>Sync and connectivity</h3>
+                    <div class="profile-info-row"><span>Internet</span><strong id="profileNetworkStatus">Checking…</strong></div>
+                    <div class="profile-info-row"><span>Cloud sync</span><strong id="profileSyncStatus">Checking…</strong></div>
+                    <p class="profile-card-description">Your records are saved to your account and synchronize across signed-in devices when connected.</p>
+                </article>
+
+                <article class="profile-info-card profile-security-card">
+                    <h3>Privacy and security</h3>
+                    <p>Your financial records are stored under your signed-in account. Only sign in on devices you trust, and keep a backup of important records.</p>
+                    <p>Sign-in is managed securely through Google. To change your Google password, use your Google Account settings.</p>
+                </article>
+
+                <button type="button" id="profileLogoutBtn" class="profile-logout-btn">
+                    <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3m9-9h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg>
+                    Log out
+                </button>
+                <p class="profile-version-note">My Expense Tracker · Personal Finance</p>
+            </section>
+
             <!-- Transactions -->
             <section id="transactionsSection" class="transactions">
 
