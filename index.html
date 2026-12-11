@@ -18,6 +18,11 @@
     <!-- Google Identity Services -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
 
+    <!-- Firebase compat SDKs (plain HTML/JavaScript; no npm build required) -->
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+
     <!-- Application JavaScript -->
     <script src="app.js" defer></script>
 </head>
@@ -32,7 +37,9 @@
 
         <div class="login-card">
 
-            <div class="login-logo">₹</div>
+            <div class="login-logo" aria-hidden="true">
+                <svg class="brand-icon" viewBox="0 0 24 24"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H20v14H5.5A2.5 2.5 0 0 1 3 16.5v-9zM3 8h17m-5 5h5m-5 0a1.5 1.5 0 1 0 0 .01"/></svg>
+            </div>
 
             <h1>My Expense Tracker</h1>
 
@@ -67,28 +74,6 @@
 
         <main class="app-container">
 
-            <!-- Signed-in Account -->
-            <section class="user-account-bar">
-
-                <div class="user-account-info">
-
-                    <strong>Signed in as</strong>
-
-                    <p id="accountEmail">Google Account</p>
-
-                </div>
-
-                <button
-                    type="button"
-                    id="logoutBtn"
-                    class="logout-btn"
-                >
-                    Logout
-                </button>
-
-            </section>
-
-
             <!-- Header -->
             <header class="header">
 
@@ -97,13 +82,56 @@
                     <p>Manage your money smartly</p>
                 </div>
 
-                <div class="profile-icon">₹</div>
+                <div class="profile-menu-wrapper">
+                    <button
+                        type="button"
+                        id="profileMenuBtn"
+                        class="profile-icon"
+                        aria-label="Open account menu"
+                        aria-haspopup="true"
+                        aria-expanded="false"
+                    ><svg class="profile-person-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0m8-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg></button>
+
+                    <div id="profileDropdown" class="profile-dropdown hidden">
+                        <div class="profile-dropdown-account">
+                            <strong>Signed in as</strong>
+                            <span id="accountEmail">Google Account</span>
+                        </div>
+
+                        <button type="button" id="exportBackup" class="profile-menu-item">
+                            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 17v4h14v-4"/></svg>
+                            <span>Download Backup</span>
+                        </button>
+
+                        <button type="button" id="importBackup" class="profile-menu-item">
+                            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M5 17v4h14v-4"/></svg>
+                            <span>Restore Backup</span>
+                        </button>
+
+                        <input
+                            type="file"
+                            id="backupFile"
+                            accept=".json,application/json"
+                            hidden
+                        >
+
+                        <button type="button" id="logoutBtn" class="profile-menu-item logout-menu-item">
+                            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3m9-9h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg>
+                            <span>Logout</span>
+                        </button>
+                    </div>
+                </div>
 
             </header>
 
+            <!-- Retained hidden elements used by the legacy sync status code. -->
+            <div class="cloud-sync-section hidden" aria-hidden="true">
+                <button type="button" id="syncGoogleDrive" disabled>Sync Now</button>
+                <p id="syncStatus" role="status" aria-live="polite">Google Drive not connected</p>
+            </div>
 
             <!-- Balance Dashboard -->
-            <section class="balance-card">
+            <section id="homeBalanceSection" class="balance-card">
 
                 <p>Total Balance</p>
 
@@ -127,21 +155,23 @@
 
 
             <!-- Actions -->
-            <section class="actions">
+            <section id="homeActionsSection" class="actions">
 
                 <button id="addIncome" class="income-btn">
-                    + Add Income
+                    <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-7-7h14"/></svg>
+                    Add Income
                 </button>
 
                 <button id="addExpense" class="expense-btn">
-                    + Add Expense
+                    <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
+                    Add Expense
                 </button>
 
             </section>
 
 
             <!-- Monthly Summary -->
-            <section class="monthly-summary">
+            <section id="summaryMonthSection" class="monthly-summary">
 
                 <h2>Monthly Summary</h2>
 
@@ -176,7 +206,7 @@
 
 
             <!-- Expense Category Chart -->
-            <section class="chart-section">
+            <section id="summaryChartSection" class="chart-section">
 
                 <h2>Expense Breakdown</h2>
 
@@ -191,85 +221,35 @@
             </section>
 
 
-            <!-- Backup, Restore and Google Drive -->
-            <section class="backup-section">
-
-                <h2>Backup & Restore</h2>
-
-                <p>Keep your expense data safe.</p>
-
-                <!-- Local Backup -->
-                <div class="backup-actions">
-
-                    <button type="button" id="exportBackup">
-                        Download Backup
-                    </button>
-
-                    <button type="button" id="importBackup">
-                        Restore Backup
-                    </button>
-
-                    <input
-                        type="file"
-                        id="backupFile"
-                        accept=".json,application/json"
-                        hidden
-                    >
-
-                </div>
-
-                <!-- Google Drive Cloud Sync -->
-                <div class="cloud-sync-section">
-
-                    <h3>Google Drive Cloud Sync</h3>
-
-                    <p>
-                        Access your transactions across devices.
-                    </p>
-
-                    <button
-                        type="button"
-                        id="syncGoogleDrive"
-                        disabled
-                    >
-                        Sync Now
-                    </button>
-
-                    <p
-                        id="syncStatus"
-                        role="status"
-                        aria-live="polite"
-                    >
-                        Google Drive not connected
-                    </p>
-
-                </div>
-
-            </section>
-
-
             <!-- Transactions -->
-            <section class="transactions">
+            <section id="transactionsSection" class="transactions">
 
-                <div class="section-heading">
-
-                    <h2>Recent Transactions</h2>
-
-                    <span id="transactionCount">0 records</span>
-
+                <div class="section-heading transaction-section-heading">
+                    <div class="transaction-heading-text">
+                        <h2>Recent Transactions</h2>
+                        <span id="transactionCount">0 records</span>
+                    </div>
+                    <button type="button" id="toggleFilters" class="filter-toggle-btn"
+                        aria-label="Open transaction filters" aria-expanded="false"
+                        aria-controls="transactionFilters">
+                        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M4 6h16M7 12h10m-7 6h4"/>
+                        </svg>
+                        <span>Filters</span>
+                    </button>
                 </div>
-
 
                 <!-- Transaction Filters -->
-                <div class="filter-container">
+                <div class="filter-container" id="transactionFilters" hidden>
 
                     <input
                         type="text"
                         id="searchTransaction"
                         placeholder="Search transactions..."
+                        aria-label="Search transactions"
                     >
 
-                    <select id="typeFilter">
+                    <select id="typeFilter" aria-label="Filter by transaction type">
 
                         <option value="all">All Transactions</option>
                         <option value="income">Income</option>
@@ -277,7 +257,7 @@
 
                     </select>
 
-                    <select id="categoryFilter">
+                    <select id="categoryFilter" aria-label="Filter by category">
 
                         <option value="all">All Categories</option>
 
@@ -286,12 +266,14 @@
                     <input
                         type="month"
                         id="monthFilter"
+                        aria-label="Filter by month"
                     >
 
                     <button
                         type="button"
                         id="clearFilters"
                     >
+                        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M6 12h12m-9 6h6"/></svg>
                         Clear Filters
                     </button>
 
@@ -369,6 +351,7 @@
                     <div class="form-actions">
 
                         <button type="submit" class="save-btn">
+                            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h12l4 4v14H3V3h2zm2 0v6h10V3M7 21v-8h10v8"/></svg>
                             Save Transaction
                         </button>
 
@@ -377,6 +360,7 @@
                             id="cancelForm"
                             class="cancel-btn"
                         >
+                            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg>
                             Cancel
                         </button>
 
@@ -387,6 +371,19 @@
             </section>
 
 
+            <!-- Custom transaction delete confirmation -->
+            <dialog id="deleteConfirmDialog" class="confirm-dialog" aria-labelledby="deleteDialogTitle">
+                <div class="confirm-dialog-icon" aria-hidden="true">
+                    <svg class="ui-icon" viewBox="0 0 24 24"><path d="M3 6h18m-2 0-1 14H6L5 6m4 0V4h6v2"/></svg>
+                </div>
+                <h2 id="deleteDialogTitle">Delete transaction?</h2>
+                <p id="deleteDialogMessage">This transaction will be permanently deleted.</p>
+                <div class="confirm-dialog-actions">
+                    <button type="button" id="cancelDeleteBtn" class="cancel-btn">Cancel</button>
+                    <button type="button" id="confirmDeleteBtn" class="confirm-delete-btn">Delete</button>
+                </div>
+            </dialog>
+
             <!-- Footer -->
             <footer>
 
@@ -396,6 +393,20 @@
 
         </main>
 
+        <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Main navigation">
+            <button type="button" class="mobile-nav-item active" data-view="home" aria-current="page">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Home</span>
+            </button>
+            <button type="button" class="mobile-nav-item" data-view="transactions">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h11a2 2 0 0 1 2 2v14H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h3zm0 0v4h8V4M8 13h8m-8 4h8"/></svg><span>Transactions</span>
+            </button>
+            <button type="button" class="mobile-nav-item" data-view="summary">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m8 10V4m8 16v-7"/></svg><span>Summary</span>
+            </button>
+            <button type="button" class="mobile-nav-item profile-nav-item" data-view="profile" aria-label="Open profile menu">
+                <span class="nav-profile-circle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0m8-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg></span><span>Profile</span>
+            </button>
+        </nav>
     </div>
 
 </body>

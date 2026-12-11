@@ -13,6 +13,28 @@ const GOOGLE_SCOPE =
 
 const CLOUD_FILE_NAME = "my-expense-tracker-data.json";
 
+// Firebase web configuration. These identify the project; database access
+// is protected by Firebase Authentication and Realtime Database rules.
+const FIREBASE_CONFIG = {
+    apiKey: "AIzaSyD4hHvcE0jILdczZHvbNtfktElWrBVw-FE",
+    authDomain: "myexpensetracker-f59d6.firebaseapp.com",
+    databaseURL: "https://myexpensetracker-f59d6-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "myexpensetracker-f59d6",
+    storageBucket: "myexpensetracker-f59d6.firebasestorage.app",
+    messagingSenderId: "493453686739",
+    appId: "1:493453686739:web:9287db35f9fbfd64f06126"
+};
+
+let firebaseApp = null;
+let firebaseAuth = null;
+let firebaseDatabase = null;
+let realtimeUserRef = null;
+let realtimeListener = null;
+let realtimeSyncTimer = null;
+let realtimeSyncInProgress = false;
+let realtimeSyncPending = false;
+let realtimeReady = false;
+
 
 // Google authentication
 let googleTokenClient = null;
@@ -47,6 +69,13 @@ const addIncomeBtn = document.getElementById("addIncome");
 const addExpenseBtn = document.getElementById("addExpense");
 
 const transactionForm = document.getElementById("transactionForm");
+const transactionFormHome = transactionForm.parentNode;
+const transactionFormHomeAnchor = transactionForm.nextSibling;
+
+function restoreTransactionForm() {
+    transactionForm.classList.remove("inline-edit-form");
+    transactionFormHome.insertBefore(transactionForm, transactionFormHomeAnchor);
+}
 const formTitle = document.getElementById("formTitle");
 
 const cancelBtn = document.getElementById("cancelForm");
@@ -84,6 +113,8 @@ const typeFilter = document.getElementById("typeFilter");
 const categoryFilter = document.getElementById("categoryFilter");
 const monthFilter = document.getElementById("monthFilter");
 const clearFiltersBtn = document.getElementById("clearFilters");
+const toggleFiltersBtn = document.getElementById("toggleFilters");
+const transactionFilters = document.getElementById("transactionFilters");
 
 const expenseChartCanvas = document.getElementById("expenseChart");
 const chartMessage = document.getElementById("chartMessage");
@@ -109,31 +140,60 @@ const logoutBtn = document.getElementById("logoutBtn");
 
 const incomeCategories = [
     "Salary",
-    "Freelance",
     "Business",
-    "Investment",
-    "Gift",
-    "Other Income"
+    "Investment"
 ];
 
-const expenseCategories = [
-    "Food",
-    "Travel",
-    "Shopping",
-    "Bills",
-    "Rent",
-    "Entertainment",
-    "Health",
-    "Education",
-    "Other Expense"
-];
+const expenseCategories = ["Food (Snacks)", "Travel", "Transfer", "Shopping", "Rent", "Bills", "Entertainment", "Health", "Education", "EMI", "Loan", "Other"];
 
+let customCategories = { income: [], expense: [] };
+const ADD_CATEGORY_VALUE = "__add_custom_category__";
+
+async function loadCustomCategories() {
+    const db = await openDatabase();
+    return new Promise(function(resolve, reject) {
+        const tx = db.transaction(["syncMetadata"], "readonly");
+        const request = tx.objectStore("syncMetadata").get("customCategories");
+        request.onsuccess = function() {
+            const value = request.result?.value || {};
+            resolve({ income: Array.isArray(value.income) ? value.income : [],
+                expense: Array.isArray(value.expense) ? value.expense : [] });
+        };
+        request.onerror = function() { reject(request.error); };
+    });
+}
+
+async function saveCustomCategories(shouldSync = true) {
+    const db = await openDatabase();
+    await new Promise(function(resolve, reject) {
+        const tx = db.transaction(["syncMetadata"], "readwrite");
+        tx.objectStore("syncMetadata").put({ key: "customCategories", value: customCategories });
+        tx.oncomplete = resolve;
+        tx.onerror = function() { reject(tx.error); };
+        tx.onabort = function() { reject(tx.error || new Error("Could not save categories.")); };
+    });
+    if (shouldSync) scheduleRealtimeSync();
+}
+
+function addCustomCategory(type) {
+    const entered = prompt("Enter a new " + type + " category:");
+    if (entered === null) return "";
+    const name = entered.trim().replace(/\s+/g, " ");
+    if (!name) { alert("Please enter a category name."); return ""; }
+    const base = type === "income" ? incomeCategories : expenseCategories;
+    if ([...base, ...(customCategories[type] || [])].some(item => item.toLowerCase() === name.toLowerCase())) {
+        alert("This category already exists."); return "";
+    }
+    customCategories[type].push(name);
+    saveCustomCategories().catch(error => { console.error(error); alert("Category could not be saved."); });
+    return name;
+}
 
 // =====================================================
 // 5. UPDATE CATEGORIES
 // =====================================================
 
-function updateCategories(type) {
+function updateCategories(type, selectedCategory = "") {
 
     categoryInput.innerHTML =
         '<option value="">Select category</option>';
@@ -142,18 +202,33 @@ function updateCategories(type) {
         ? incomeCategories
         : expenseCategories;
 
-    categories.forEach(function(category) {
+    // Preserve older category values when editing existing transactions.
+    const availableCategories = [...categories, ...(customCategories[type] || [])];
+    if (selectedCategory && !availableCategories.includes(selectedCategory)) {
+        availableCategories.push(selectedCategory);
+    }
+
+    availableCategories.forEach(function(category) {
 
         const option = document.createElement("option");
-
-        option.value = category;
+        option.value = category === "Food (Snacks)" ? "Food" : category;
         option.textContent = category;
-
         categoryInput.appendChild(option);
 
     });
+    const addOption = document.createElement("option");
+    addOption.value = ADD_CATEGORY_VALUE;
+    addOption.textContent = "+ Add your own category";
+    categoryInput.appendChild(addOption);
 
+    if (selectedCategory) categoryInput.value = selectedCategory;
 }
+
+categoryInput.addEventListener("change", function() {
+    if (categoryInput.value !== ADD_CATEGORY_VALUE) return;
+    const added = addCustomCategory(currentType);
+    updateCategories(currentType, added);
+});
 
 
 // =====================================================
@@ -162,6 +237,7 @@ function updateCategories(type) {
 
 addIncomeBtn.addEventListener("click", function() {
 
+    restoreTransactionForm();
     editingTransactionId = null;
     currentType = "income";
 
@@ -184,6 +260,7 @@ addIncomeBtn.addEventListener("click", function() {
 
 addExpenseBtn.addEventListener("click", function() {
 
+    restoreTransactionForm();
     editingTransactionId = null;
     currentType = "expense";
 
@@ -207,6 +284,7 @@ addExpenseBtn.addEventListener("click", function() {
 cancelBtn.addEventListener("click", function() {
 
     transactionForm.classList.add("hidden");
+    restoreTransactionForm();
 
     expenseForm.reset();
 
@@ -409,37 +487,52 @@ async function migrateOriginalAccountData() {
 
     try {
 
-        if (
-            !legacyDb.objectStoreNames.contains("transactions") ||
-            !legacyDb.objectStoreNames.contains("syncMetadata")
-        ) {
-            throw new Error("Original database structure is invalid.");
+        // Older versions of the app may have only a transactions store.
+        // If the database has no transactions store, there is no legacy data
+        // to migrate; do not block sign-in or modify the original database.
+        if (!legacyDb.objectStoreNames.contains("transactions")) {
+            console.log("No legacy transactions store found; skipping migration.");
+            await new Promise(function(resolve, reject) {
+                const tx = newDb.transaction(["syncMetadata"], "readwrite");
+                tx.objectStore("syncMetadata").put({
+                    key: "legacyMigrationV1",
+                    value: true
+                });
+                tx.oncomplete = resolve;
+                tx.onerror = function() { reject(tx.error); };
+                tx.onabort = function() { reject(tx.error || new Error("Migration marker could not be saved.")); };
+            });
+            return;
         }
 
-        // Read original transactions and metadata.
+        // Read original transactions. Deletion metadata was introduced later,
+        // so treat a missing syncMetadata store as an empty deletion map.
         const legacyData = await new Promise(function(resolve, reject) {
-
-            const tx = legacyDb.transaction(
-                ["transactions", "syncMetadata"],
-                "readonly"
-            );
+            const hasLegacyMetadata =
+                legacyDb.objectStoreNames.contains("syncMetadata");
+            const storeNames = hasLegacyMetadata
+                ? ["transactions", "syncMetadata"]
+                : ["transactions"];
+            const tx = legacyDb.transaction(storeNames, "readonly");
 
             const transactionRequest =
                 tx.objectStore("transactions").getAll();
 
-            const metadataRequest =
-                tx.objectStore("syncMetadata").get("deletedIds");
-
-            let oldTransactions;
-            let oldDeletedIds;
+            let oldTransactions = [];
+            let oldDeletedIds = {};
 
             transactionRequest.onsuccess = function() {
-                oldTransactions = transactionRequest.result || {};
+                oldTransactions = transactionRequest.result || [];
             };
 
-            metadataRequest.onsuccess = function() {
-                oldDeletedIds = metadataRequest.result?.value || {};
-            };
+            if (hasLegacyMetadata) {
+                const metadataRequest =
+                    tx.objectStore("syncMetadata").get("deletedIds");
+
+                metadataRequest.onsuccess = function() {
+                    oldDeletedIds = metadataRequest.result?.value || {};
+                };
+            }
 
             tx.oncomplete = function() {
                 resolve({
@@ -451,7 +544,6 @@ async function migrateOriginalAccountData() {
             tx.onerror = function() {
                 reject(tx.error);
             };
-
         });
 
         // Copy the original data into the new account database.
@@ -671,6 +763,7 @@ expenseForm.addEventListener("submit", async function(event) {
             expenseForm.reset();
 
             transactionForm.classList.add("hidden");
+            restoreTransactionForm();
 
             loadTransactions();
 
@@ -952,6 +1045,11 @@ function displayTransactions() {
         const color = isIncome ? "green" : "red";
 
         item.innerHTML = `
+            <div class="swipe-action-bg" aria-hidden="true">
+                <div class="swipe-delete-hint"><svg class="swipe-hint-icon" viewBox="0 0 24 24"><path d="M3 6h18m-2 0-1 14H6L5 6m4 0V4h6v2"/></svg><span>Delete</span><b>→</b></div>
+                <div class="swipe-edit-hint"><b>←</b><svg class="swipe-hint-icon" viewBox="0 0 24 24"><path d="m15 5 4 4M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16l-1 4z"/></svg><span>Edit</span></div>
+            </div>
+            <div class="transaction-card-content">
             <div class="transaction-details">
 
                 <strong>${escapeHTML(transaction.category)}</strong>
@@ -970,12 +1068,17 @@ function displayTransactions() {
 
                 <div class="transaction-actions">
 
-                    <button class="edit-btn">Edit</button>
+                    <button class="edit-btn" type="button" aria-label="Edit transaction" title="Edit transaction">
+                        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 4 4M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16l-1 4z"/></svg>
+                    </button>
 
-                    <button class="delete-btn">Delete</button>
+                    <button class="delete-btn" type="button" aria-label="Delete transaction" title="Delete transaction">
+                        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18m-2 0-1 14H6L5 6m4 0V4h6v2m-5 4v6m4-6v6"/></svg>
+                    </button>
 
                 </div>
 
+            </div>
             </div>
         `;
 
@@ -988,9 +1091,30 @@ function displayTransactions() {
 
         deleteBtn.addEventListener("click", async function() {
 
-            const confirmDelete = confirm(
-                "Are you sure you want to delete this transaction?"
-            );
+            const deleteDialog = document.getElementById("deleteConfirmDialog");
+            const deleteDialogMessage = document.getElementById("deleteDialogMessage");
+            const cancelDeleteBtn = document.getElementById("cancelDeleteBtn");
+            const confirmDeleteBtn = document.getElementById("confirmDeleteBtn");
+
+            deleteDialogMessage.textContent =
+                "Delete " + transaction.category + " (" +
+                formatCurrency(Number(transaction.amount)) +
+                ")? This action cannot be undone.";
+
+            const confirmDelete = await new Promise(function(resolve) {
+                function finishDialog(shouldDelete) {
+                    deleteDialog.close();
+                    resolve(shouldDelete);
+                }
+
+                cancelDeleteBtn.onclick = function() { finishDialog(false); };
+                confirmDeleteBtn.onclick = function() { finishDialog(true); };
+                deleteDialog.oncancel = function(event) {
+                    event.preventDefault();
+                    finishDialog(false);
+                };
+                deleteDialog.showModal();
+            });
 
             if (!confirmDelete) return;
 
@@ -1061,15 +1185,81 @@ function displayTransactions() {
 
             formTitle.textContent = "Edit Transaction";
 
-            updateCategories(transaction.type);
+            updateCategories(transaction.type, transaction.category);
 
             amountInput.value = transaction.amount;
             categoryInput.value = transaction.category;
             descriptionInput.value = transaction.description || "";
             dateInput.value = transaction.date;
 
+            item.appendChild(transactionForm);
+            transactionForm.classList.add("inline-edit-form");
             transactionForm.classList.remove("hidden");
 
+        });
+
+        // Swipe right to delete, swipe left to edit.
+        const swipeContent = item.querySelector(".transaction-card-content");
+        let swipeStartX = 0;
+        let swipeStartY = 0;
+        let swipeCurrentX = 0;
+        let swipeActive = false;
+        let swipeDirectionLocked = false;
+
+        item.addEventListener("pointerdown", function(event) {
+            if (event.target.closest("button, input, select, textarea, a")) return;
+            swipeStartX = event.clientX;
+            swipeStartY = event.clientY;
+            swipeCurrentX = event.clientX;
+            swipeActive = true;
+            swipeDirectionLocked = false;
+            item.classList.add("swiping");
+            item.setPointerCapture(event.pointerId);
+        });
+
+        item.addEventListener("pointermove", function(event) {
+            if (!swipeActive) return;
+            const deltaX = event.clientX - swipeStartX;
+            const deltaY = event.clientY - swipeStartY;
+
+            if (!swipeDirectionLocked) {
+                if (Math.abs(deltaY) > 12 && Math.abs(deltaY) > Math.abs(deltaX)) {
+                    swipeActive = false;
+                    item.classList.remove("swiping", "swipe-delete-active", "swipe-edit-active");
+                    swipeContent.style.transform = "";
+                    return;
+                }
+                if (Math.abs(deltaX) > 10) swipeDirectionLocked = true;
+            }
+
+            if (swipeDirectionLocked) {
+                event.preventDefault();
+                swipeCurrentX = event.clientX;
+                item.classList.toggle("swipe-delete-active", deltaX > 12);
+                item.classList.toggle("swipe-edit-active", deltaX < -12);
+                swipeContent.style.transform = "translateX(" + Math.max(-120, Math.min(120, deltaX)) + "px)";
+            }
+        });
+
+        function finishTransactionSwipe() {
+            if (!swipeActive) return;
+            swipeActive = false;
+            item.classList.remove("swiping", "swipe-delete-active", "swipe-edit-active");
+            const distance = swipeCurrentX - swipeStartX;
+            swipeContent.style.transform = "";
+
+            if (distance >= 80) {
+                deleteBtn.click();
+            } else if (distance <= -80) {
+                editBtn.click();
+            }
+        }
+
+        item.addEventListener("pointerup", finishTransactionSwipe);
+        item.addEventListener("pointercancel", function() {
+            swipeActive = false;
+            item.classList.remove("swiping", "swipe-delete-active", "swipe-edit-active");
+            swipeContent.style.transform = "";
         });
 
     });
@@ -1251,6 +1441,18 @@ function escapeHTML(value) {
 // 22. FILTER EVENTS
 // =====================================================
 
+
+// Expand/collapse transaction filters on demand.
+toggleFiltersBtn.addEventListener("click", function() {
+    const isOpening = transactionFilters.hidden;
+    transactionFilters.hidden = !isOpening;
+    toggleFiltersBtn.classList.toggle("active", isOpening);
+    toggleFiltersBtn.setAttribute("aria-expanded", String(isOpening));
+    toggleFiltersBtn.setAttribute(
+        "aria-label",
+        isOpening ? "Close transaction filters" : "Open transaction filters"
+    );
+});
 searchInput.addEventListener("input", displayTransactions);
 typeFilter.addEventListener("change", displayTransactions);
 categoryFilter.addEventListener("change", displayTransactions);
@@ -1460,6 +1662,265 @@ backupFileInput.addEventListener("change", async function() {
 
 
 // =====================================================
+// FIREBASE INITIALIZATION AND REALTIME SYNCHRONIZATION
+// =====================================================
+
+async function initializeFirebaseServices() {
+    if (firebaseAuth && firebaseDatabase) return;
+
+    if (!window.firebase) {
+        throw new Error("Firebase SDK did not load. Check your internet connection.");
+    }
+
+    firebaseApp = firebase.apps.length
+        ? firebase.app()
+        : firebase.initializeApp(FIREBASE_CONFIG);
+
+    firebaseAuth = firebaseApp.auth();
+    firebaseDatabase = firebaseApp.database();
+
+    await firebaseAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+}
+
+function waitForInitialFirebaseAuthState() {
+    return new Promise(function(resolve) {
+        if (!firebaseAuth) {
+            resolve(null);
+            return;
+        }
+
+        let unsubscribe = null;
+        const timeout = setTimeout(function() {
+            if (unsubscribe) unsubscribe();
+            resolve(firebaseAuth.currentUser || null);
+        }, 8000);
+
+        unsubscribe = firebaseAuth.onAuthStateChanged(function(user) {
+            clearTimeout(timeout);
+            if (unsubscribe) unsubscribe();
+            resolve(user || null);
+        }, function(error) {
+            clearTimeout(timeout);
+            console.error("Firebase auth state error:", error);
+            resolve(firebaseAuth.currentUser || null);
+        });
+    });
+}
+
+async function signIntoFirebaseWithGoogle(idToken) {
+    await initializeFirebaseServices();
+
+    const credential = firebase.auth.GoogleAuthProvider.credential(idToken);
+    const result = await firebaseAuth.signInWithCredential(credential);
+    const firebaseUser = result.user;
+
+    const googleProvider = firebaseUser.providerData.find(function(provider) {
+        return provider.providerId === "google.com";
+    });
+
+    if (!googleProvider || googleProvider.uid !== currentUser.sub) {
+        await firebaseAuth.signOut();
+        throw new Error("Firebase Google account does not match the signed-in Expense Tracker account.");
+    }
+
+    return firebaseUser;
+}
+
+async function readLocalRealtimeData() {
+    const db = await openDatabase();
+
+    const localTransactions = await new Promise(function(resolve, reject) {
+        const tx = db.transaction(["transactions"], "readonly");
+        const request = tx.objectStore("transactions").getAll();
+        request.onsuccess = function() { resolve(request.result || []); };
+        request.onerror = function() { reject(request.error); };
+    });
+
+    return {
+        transactions: localTransactions,
+        deletedIds: await getDeletedMap(),
+        customCategories: await loadCustomCategories()
+    };
+}
+
+function realtimeDataToMap(items) {
+    const result = {};
+    (items || []).forEach(function(item) {
+        result[String(item.id)] = item;
+    });
+    return result;
+}
+
+function mergeRealtimeRecord(currentData, localData) {
+    const cloud = currentData || {};
+    const cloudTransactions = Object.values(cloud.transactions || {});
+    const merged = mergeTransactions(
+        localData.transactions,
+        cloudTransactions,
+        localData.deletedIds || {},
+        cloud.deletedIds || {}
+    );
+
+    const cloudCategories = cloud.customCategories || {};
+    const localCategories = localData.customCategories || {};
+    const mergedCategories = { income: [], expense: [] };
+    ["income", "expense"].forEach(function(type) {
+        mergedCategories[type] = [...new Set([
+            ...(Array.isArray(cloudCategories[type]) ? cloudCategories[type] : []),
+            ...(Array.isArray(localCategories[type]) ? localCategories[type] : [])
+        ])];
+    });
+
+    return {
+        transactions: realtimeDataToMap(merged.transactions),
+        deletedIds: merged.deletedIds,
+        customCategories: mergedCategories,
+        updatedAt: Date.now()
+    };
+}
+
+async function initializeRealtimeSync() {
+    if (!firebaseAuth || !firebaseAuth.currentUser || !currentUser || !currentUser.sub) {
+        throw new Error("Firebase authentication is not available for this account.");
+    }
+
+    const googleProvider = firebaseAuth.currentUser.providerData.find(function(provider) {
+        return provider.providerId === "google.com";
+    });
+
+    if (!googleProvider || googleProvider.uid !== currentUser.sub) {
+        throw new Error("Firebase account does not match the current Google account. Sign out and sign in again.");
+    }
+
+    stopRealtimeSync();
+
+    const uid = firebaseAuth.currentUser.uid;
+    const userRef = firebaseDatabase.ref("users/" + uid);
+    realtimeUserRef = userRef;
+
+    // Merge this device's existing IndexedDB records with data already
+    // uploaded by another device before listening for future changes.
+    const localData = await readLocalRealtimeData();
+    await userRef.transaction(function(currentData) {
+        return mergeRealtimeRecord(currentData, localData);
+    });
+
+    if (!firebaseAuth.currentUser || firebaseAuth.currentUser.uid !== uid ||
+        realtimeUserRef !== userRef) {
+        return;
+    }
+
+    realtimeListener = async function(snapshot) {
+        if (!currentUser || !firebaseAuth || !firebaseAuth.currentUser ||
+            firebaseAuth.currentUser.uid !== uid) {
+            return;
+        }
+
+        try {
+            const remoteData = snapshot.val() || {};
+            const local = await readLocalRealtimeData();
+            const merged = mergeTransactions(
+                local.transactions,
+                Object.values(remoteData.transactions || {}),
+                local.deletedIds || {},
+                remoteData.deletedIds || {}
+            );
+
+            const remoteCategories = remoteData.customCategories || {};
+            customCategories = { income: [], expense: [] };
+            ["income", "expense"].forEach(function(type) {
+                customCategories[type] = [...new Set([
+                    ...(local.customCategories?.[type] || []),
+                    ...(remoteCategories[type] || [])
+                ])];
+            });
+            await saveCustomCategories();
+            await saveMergedData(merged);
+            transactions = merged.transactions;
+            updateDashboard();
+            setSyncStatus("Realtime sync connected. Changes sync automatically across your devices.");
+        } catch (error) {
+            console.error("Realtime update could not be applied:", error);
+            setSyncStatus("Realtime update failed: " + error.message);
+        }
+    };
+
+    realtimeUserRef.on("value", realtimeListener, function(error) {
+        console.error("Firebase realtime listener failed:", error);
+        setSyncStatus("Realtime sync error: " + error.message);
+    });
+
+    realtimeReady = true;
+    console.log("Firebase realtime synchronization connected for:", currentUser.email);
+}
+
+function stopRealtimeSync() {
+    clearTimeout(realtimeSyncTimer);
+    realtimeSyncTimer = null;
+
+    if (realtimeUserRef && realtimeListener) {
+        realtimeUserRef.off("value", realtimeListener);
+    }
+
+    realtimeUserRef = null;
+    realtimeListener = null;
+    realtimeSyncPending = false;
+    realtimeReady = false;
+}
+
+async function runRealtimeSync() {
+    if (!realtimeReady || !realtimeUserRef || realtimeSyncInProgress ||
+        !currentUser || !navigator.onLine) {
+        return;
+    }
+
+    const targetRef = realtimeUserRef;
+    const targetUid = firebaseAuth && firebaseAuth.currentUser
+        ? firebaseAuth.currentUser.uid
+        : null;
+
+    realtimeSyncInProgress = true;
+    realtimeSyncPending = false;
+
+    try {
+        const localData = await readLocalRealtimeData();
+
+        // Prevent an in-flight write from one account being sent after logout
+        // or an account switch.
+        if (!targetRef || targetRef !== realtimeUserRef ||
+            !firebaseAuth || !firebaseAuth.currentUser ||
+            firebaseAuth.currentUser.uid !== targetUid) {
+            return;
+        }
+
+        await targetRef.transaction(function(currentData) {
+            return mergeRealtimeRecord(currentData, localData);
+        });
+    } catch (error) {
+        console.error("Firebase realtime write failed:", error);
+        setSyncStatus("Realtime sync failed: " + error.message);
+    } finally {
+        realtimeSyncInProgress = false;
+        if (realtimeSyncPending) {
+            scheduleRealtimeSync();
+        }
+    }
+}
+
+function scheduleRealtimeSync() {
+    if (!realtimeReady || !navigator.onLine) return;
+
+    realtimeSyncPending = true;
+    clearTimeout(realtimeSyncTimer);
+    realtimeSyncTimer = setTimeout(function() {
+        if (!realtimeSyncInProgress) {
+            runRealtimeSync();
+        }
+    }, 400);
+}
+
+
+// =====================================================
 // 26. GOOGLE IDENTITY SERVICES LOADER
 // =====================================================
 
@@ -1570,16 +2031,32 @@ async function handleGoogleCredential(response) {
         tokenExpiresAt = 0;
         cloudFileId = null;
 
-        await openDatabase();
-        await migrateOriginalAccountData();
-        await loadTransactions();
+        let firebaseConnectionMessage = "";
+        try {
+            await signIntoFirebaseWithGoogle(response.credential);
+            await openDatabase();
+            await migrateOriginalAccountData();
+            await loadTransactions();
+            customCategories = await loadCustomCategories();
+            await initializeRealtimeSync();
+        } catch (firebaseError) {
+            console.error("Firebase realtime connection could not be established:", firebaseError);
+            firebaseConnectionMessage = " Firebase realtime is not connected: " + firebaseError.message;
+            // Preserve the existing local login and records if Firebase needs setup.
+            await openDatabase();
+            await migrateOriginalAccountData();
+            await loadTransactions();
+            customCategories = await loadCustomCategories();
+        }
 
         accountEmail.textContent = currentUser.email;
         loginScreen.classList.add("hidden");
         dashboardScreen.classList.remove("hidden");
         syncGoogleDriveBtn.disabled = false;
         loginStatus.textContent = "";
-        setSyncStatus("Signed in. Click Sync Now when you want to connect Google Drive.");
+        setSyncStatus(firebaseConnectionMessage
+            ? "Signed in. Changes are saved locally." + firebaseConnectionMessage
+            : "Realtime sync connected. Changes sync automatically across your devices.");
         console.log("Signed in successfully:", currentUser.email);
     } catch (error) {
         console.error("Google sign-in error:", error);
@@ -1662,6 +2139,16 @@ async function logoutUser() {
         return;
     }
 
+    // Stop Firebase listeners and clear the persisted Firebase account session.
+    stopRealtimeSync();
+    if (firebaseAuth) {
+        try {
+            await firebaseAuth.signOut();
+        } catch (firebaseSignOutError) {
+            console.error("Firebase sign-out failed:", firebaseSignOutError);
+        }
+    }
+
     // Revoke the server-managed login session. (Cookie is HttpOnly.)
     fetch("/api/session", { method: "DELETE" }).catch(function(error) {
         console.error("Unable to clear server session:", error);
@@ -1725,6 +2212,48 @@ async function logoutUser() {
 
 // Logout button event.
 logoutBtn.addEventListener("click", logoutUser);
+
+// Profile dropdown menu: account details, backup, restore and logout.
+const profileMenuBtn = document.getElementById("profileMenuBtn");
+const profileDropdown = document.getElementById("profileDropdown");
+
+profileMenuBtn.addEventListener("click", function(event) {
+    event.stopPropagation();
+    const isOpening = profileDropdown.classList.contains("hidden");
+    profileDropdown.classList.toggle("hidden");
+    profileMenuBtn.setAttribute("aria-expanded", String(isOpening));
+});
+
+document.addEventListener("click", function(event) {
+    // The mobile Profile tab is a second trigger for this same dropdown.
+    // Do not let the outside-click handler immediately close it.
+    if (event.target.closest("#mobileBottomNav .profile-nav-item")) {
+        return;
+    }
+
+    if (!profileDropdown.contains(event.target) && !profileMenuBtn.contains(event.target)) {
+        profileDropdown.classList.add("hidden");
+        profileMenuBtn.setAttribute("aria-expanded", "false");
+        document.body.classList.remove("mobile-profile-open");
+        const mobileProfileTab = document.querySelector("#mobileBottomNav .profile-nav-item");
+        if (mobileProfileTab) mobileProfileTab.classList.remove("active");
+    }
+});
+
+document.addEventListener("keydown", function(event) {
+    if (event.key === "Escape") {
+        profileDropdown.classList.add("hidden");
+        profileMenuBtn.setAttribute("aria-expanded", "false");
+    }
+});
+
+profileDropdown.addEventListener("click", function(event) {
+    if (event.target.closest("button")) {
+        profileDropdown.classList.add("hidden");
+        profileMenuBtn.setAttribute("aria-expanded", "false");
+    }
+});
+
 
 
 // =====================================================
@@ -2356,6 +2885,8 @@ if (!currentUser || !currentUser.sub) {
 
         });
 
+        scheduleRealtimeSync();
+
         setSyncStatus(
             "Synced successfully at " +
             new Date().toLocaleTimeString()
@@ -2411,6 +2942,9 @@ function setSyncStatus(message) {
 // =====================================================
 
 function scheduleCloudSync() {
+
+    // Firebase handles event-driven cross-device synchronization.
+    scheduleRealtimeSync();
 
     if (!googleAccessToken) {
 
@@ -2475,6 +3009,10 @@ window.addEventListener("online", function() {
 
     setSyncStatus("Internet restored. Preparing synchronization...");
 
+    if (realtimeReady) {
+        scheduleRealtimeSync();
+    }
+
     if (googleAccessToken) {
 
         scheduleCloudSync();
@@ -2499,11 +3037,93 @@ window.addEventListener("offline", function() {
 
 
 // =====================================================
+// MOBILE BOTTOM NAVIGATION
+// =====================================================
+(function setupMobileNavigation() {
+    const nav = document.getElementById("mobileBottomNav");
+    if (!nav || !window.matchMedia("(max-width: 700px)").matches) return;
+
+    const viewSections = {
+        home: ["homeBalanceSection", "homeActionsSection"],
+        transactions: ["transactionsSection"],
+        summary: ["summaryMonthSection", "summaryChartSection"]
+    };
+
+    function setMobileView(view) {
+        Object.values(viewSections).flat().forEach(function(id) {
+            const element = document.getElementById(id);
+            if (element) element.classList.add("mobile-view-hidden");
+        });
+
+        if (viewSections[view]) {
+            viewSections[view].forEach(function(id) {
+                const element = document.getElementById(id);
+                if (element) element.classList.remove("mobile-view-hidden");
+            });
+        }
+
+        nav.querySelectorAll(".mobile-nav-item").forEach(function(button) {
+            const active = button.dataset.view === view;
+            button.classList.toggle("active", active);
+            if (active) button.setAttribute("aria-current", "page");
+            else button.removeAttribute("aria-current");
+        });
+
+        if (view !== "profile") {
+            document.body.classList.remove("mobile-profile-open");
+            const dropdown = document.getElementById("profileDropdown");
+            if (dropdown) dropdown.classList.add("hidden");
+            const profileButton = document.getElementById("profileMenuBtn");
+            if (profileButton) profileButton.setAttribute("aria-expanded", "false");
+        }
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    nav.addEventListener("click", function(event) {
+        const button = event.target.closest(".mobile-nav-item");
+        if (!button) return;
+        const view = button.dataset.view;
+
+        if (view === "profile") {
+            const dropdown = document.getElementById("profileDropdown");
+            const profileButton = document.getElementById("profileMenuBtn");
+            if (!dropdown) return;
+            const opening = dropdown.classList.contains("hidden");
+            dropdown.classList.toggle("hidden", !opening);
+            document.body.classList.toggle("mobile-profile-open", opening);
+            button.classList.toggle("active", opening);
+            if (profileButton) profileButton.setAttribute("aria-expanded", String(opening));
+            return;
+        }
+        setMobileView(view);
+    });
+
+    document.addEventListener("click", function(event) {
+        if (!document.body.classList.contains("mobile-profile-open")) return;
+        if (event.target.closest("#mobileBottomNav") || event.target.closest("#profileDropdown")) return;
+        document.body.classList.remove("mobile-profile-open");
+        const dropdown = document.getElementById("profileDropdown");
+        if (dropdown) dropdown.classList.add("hidden");
+        const profileButton = document.getElementById("profileMenuBtn");
+        if (profileButton) profileButton.setAttribute("aria-expanded", "false");
+    });
+
+    setMobileView("home");
+})();
+
+// =====================================================
 // 41. START APPLICATION - LOGIN FIRST
 // =====================================================
 
 async function startApplication() {
     try {
+        try {
+            await initializeFirebaseServices();
+        } catch (firebaseInitError) {
+            // Firebase must not prevent the existing Google/local app login.
+            console.error("Firebase SDK initialization failed:", firebaseInitError);
+        }
+
         loginScreen.classList.add("hidden");
         dashboardScreen.classList.add("hidden");
         syncGoogleDriveBtn.disabled = true;
@@ -2528,7 +3148,23 @@ async function startApplication() {
                     accountEmail.textContent = currentUser.email;
                     dashboardScreen.classList.remove("hidden");
                     syncGoogleDriveBtn.disabled = false;
-                    setSyncStatus("Session restored. Click Sync Now to connect Google Drive.");
+
+                    const firebaseUser = await waitForInitialFirebaseAuthState();
+                    const googleProvider = firebaseUser && firebaseUser.providerData.find(function(provider) {
+                        return provider.providerId === "google.com";
+                    });
+
+                    if (googleProvider && googleProvider.uid === currentUser.sub) {
+                        try {
+                            await initializeRealtimeSync();
+                        } catch (realtimeError) {
+                            console.error("Could not restore realtime sync:", realtimeError);
+                            setSyncStatus("Signed in. Realtime sync could not start: " + realtimeError.message);
+                        }
+                    } else {
+                        setSyncStatus("Session restored. Sign out and sign in again to activate realtime synchronization on this device.");
+                    }
+
                     console.log("Login session restored:", currentUser.email);
                     return;
                 }

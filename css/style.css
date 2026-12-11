@@ -397,6 +397,86 @@ footer {
     color: #b91c1c;
 }
 
+
+
+/* Compact account menu in the dashboard header */
+.profile-menu-wrapper {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.profile-icon {
+    border: 0;
+    padding: 0;
+    width: 44px;
+    height: 44px;
+    background: #d1fae5;
+    color: #047857;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 22px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.profile-icon:hover {
+    background: #a7f3d0;
+}
+
+.profile-dropdown {
+    position: absolute;
+    top: 54px;
+    right: 0;
+    z-index: 1000;
+    width: 245px;
+    padding: 10px;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.14);
+}
+
+.profile-dropdown-account {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 9px 10px 12px;
+    margin-bottom: 5px;
+    border-bottom: 1px solid #e5e7eb;
+    color: #374151;
+    font-size: 12px;
+}
+
+.profile-dropdown-account span {
+    overflow-wrap: anywhere;
+    color: #6b7280;
+}
+
+.profile-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 11px 10px;
+    border-radius: 8px;
+    background: transparent;
+    color: #111827;
+    text-align: left;
+    font-size: 13px;
+}
+
+.profile-menu-item:hover {
+    background: #f3f4f6;
+}
+
+.logout-menu-item {
+    margin-top: 5px;
+    border-top: 1px solid #e5e7eb;
+    border-radius: 0 0 8px 8px;
+    color: #b91c1c;
+}
+
 @media (max-width: 350px) {
     .login-card {
         padding: 30px 20px;
@@ -405,4 +485,409 @@ footer {
     .login-card h1 {
         font-size: 22px;
     }
+}
+
+/* Consistent inline SVG icons */
+.ui-icon {
+    width: 17px;
+    height: 17px;
+    flex: 0 0 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vertical-align: middle;
+}
+
+.brand-icon {
+    width: 34px;
+    height: 34px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.profile-person-icon {
+    width: 23px;
+    height: 23px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.actions button,
+.form-actions button,
+#clearFilters {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.profile-menu-item {
+    display: flex;
+    align-items: center;
+}
+
+.transaction-actions button {
+    display: inline-grid;
+    place-items: center;
+    width: 34px;
+    height: 32px;
+    padding: 0;
+}
+
+.transaction-actions .ui-icon {
+    width: 16px;
+    height: 16px;
+}
+
+/* Swipe gestures replace the visible edit/delete buttons. Keep the buttons in the DOM
+   so swipe handlers can reuse their existing edit and delete logic. */
+.transaction-actions {
+    display: none !important;
+}
+
+/* Allow vertical page scrolling while supporting horizontal transaction swipes. */
+.transaction-item {
+    touch-action: pan-y;
+    transition: transform 160ms ease;
+    will-change: transform;
+}
+
+.transaction-item.swiping {
+    transition: none;
+    cursor: grabbing;
+    user-select: none;
+}
+
+#clearFilters {
+    padding: 10px 12px;
+    white-space: nowrap;
+}
+
+/* Transaction swipe reveal */
+.transaction-item {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    margin: 10px 0;
+    border: 1px solid #e5e7eb;
+    border-radius: 13px;
+    background: linear-gradient(90deg, #dc2626 0%, #dc2626 50%, #2563eb 50%, #2563eb 100%);
+    touch-action: pan-y;
+}
+
+.transaction-card-content {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 82px;
+    padding: 14px 15px;
+    background: #ffffff;
+    border-radius: 12px;
+    transition: transform 160ms ease;
+    will-change: transform;
+}
+
+.transaction-item.swiping .transaction-card-content {
+    transition: none;
+}
+
+.swipe-action-bg {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: #ffffff;
+    pointer-events: none;
+}
+
+.swipe-delete-hint,
+.swipe-edit-hint {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0 16px;
+    font-size: 12px;
+    font-weight: 700;
+    opacity: 0;
+    transition: opacity 100ms ease;
+}
+
+.swipe-delete-hint { justify-content: flex-start; }
+.swipe-edit-hint { justify-content: flex-end; }
+.swipe-hint-icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.swipe-delete-active .swipe-delete-hint,
+.swipe-edit-active .swipe-edit-hint { opacity: 1; }
+
+/* Refined transaction filters */
+.filter-caption {
+    margin: 0 0 8px 2px;
+    color: #6b7280;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.filter-container {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px;
+    padding: 14px;
+    margin: 0 0 14px;
+    background: #f8fafc;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+}
+
+.filter-container input,
+.filter-container select {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #1f2937;
+    font: inherit;
+    font-size: 13px;
+    outline: none;
+}
+
+.filter-container input:focus,
+.filter-container select:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+#searchTransaction,
+#clearFilters { grid-column: 1 / -1; }
+
+#clearFilters {
+    min-height: 42px;
+    border: 1px solid #d1d5db;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #374151;
+    font-size: 13px;
+}
+
+#clearFilters:hover { background: #eef2ff; border-color: #a5b4fc; }
+
+/* Accessible, compact delete confirmation dialog */
+.confirm-dialog {
+    width: min(92vw, 360px);
+    margin: auto;
+    padding: 24px;
+    border: 0;
+    border-radius: 18px;
+    color: #111827;
+    text-align: center;
+    box-shadow: 0 24px 70px rgba(15, 23, 42, 0.25);
+}
+
+.confirm-dialog::backdrop { background: rgba(15, 23, 42, 0.48); backdrop-filter: blur(2px); }
+.confirm-dialog-icon { width: 48px; height: 48px; display: grid; place-items: center; margin: 0 auto 14px; border-radius: 50%; background: #fee2e2; color: #b91c1c; }
+.confirm-dialog h2 { margin-bottom: 8px; font-size: 18px; }
+.confirm-dialog p { color: #6b7280; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.confirm-dialog-actions { display: flex; gap: 10px; margin-top: 22px; }
+.confirm-dialog-actions button { flex: 1; min-height: 42px; padding: 10px; border-radius: 10px; }
+.confirm-delete-btn { background: #dc2626; color: #ffffff; }
+.confirm-delete-btn:hover { background: #b91c1c; }
+
+@media (max-width: 360px) {
+    .filter-container { gap: 8px; padding: 10px; }
+    .filter-container input, .filter-container select { font-size: 12px; padding: 9px; }
+    .transaction-card-content { padding: 12px; }
+}
+
+
+/* Mobile bottom navigation */
+.mobile-bottom-nav { display: none; }
+
+@media (max-width: 700px) {
+    body { padding-bottom: 0; }
+    #dashboardScreen .app-container {
+        padding: 16px 14px calc(96px + env(safe-area-inset-bottom));
+    }
+    .header { margin: 8px 0 18px; }
+    .header .profile-menu-wrapper { display: block; }
+    .header .profile-menu-wrapper > #profileMenuBtn { display: none; }
+    .mobile-bottom-nav {
+        position: fixed;
+        z-index: 1000;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 4px;
+        padding: 9px 10px calc(9px + env(safe-area-inset-bottom));
+        background: rgba(255,255,255,.97);
+        border-top: 1px solid #e5e7eb;
+        box-shadow: 0 -5px 22px rgba(31,41,55,.10);
+        backdrop-filter: blur(14px);
+    }
+    .mobile-nav-item {
+        min-width: 0;
+        min-height: 56px;
+        padding: 5px 2px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        border-radius: 14px;
+        background: transparent;
+        color: #6b7280;
+        font-size: 11px;
+        font-weight: 600;
+    }
+    .mobile-nav-item svg {
+        width: 21px;
+        height: 21px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+    .mobile-nav-item.active {
+        color: #4f46e5;
+        background: #eef2ff;
+    }
+    .nav-profile-circle {
+        width: 27px;
+        height: 27px;
+        display: grid;
+        place-items: center;
+        border: 2px solid currentColor;
+        border-radius: 50%;
+    }
+    .nav-profile-circle svg { width: 17px; height: 17px; }
+    .mobile-view-hidden { display: none !important; }
+    /* Profile is a full mobile page, not a popup over the current tab. */
+    .mobile-profile-open .profile-dropdown {
+        display: block !important;
+        position: fixed;
+        z-index: 1001;
+        inset: 0 0 calc(74px + env(safe-area-inset-bottom)) 0;
+        width: auto;
+        max-width: none;
+        margin: 0;
+        padding: 28px 20px 24px;
+        overflow-y: auto;
+        border: 0;
+        border-radius: 0;
+        background: #f8fafc;
+        box-shadow: none;
+    }
+    .mobile-profile-open .profile-dropdown::before {
+        content: "Profile";
+        display: block;
+        margin: 0 0 24px;
+        color: #111827;
+        font-size: 25px;
+        font-weight: 700;
+    }
+    .mobile-profile-open .profile-dropdown-account {
+        margin-bottom: 18px;
+        padding: 18px;
+        border: 1px solid #e5e7eb;
+        border-radius: 16px;
+        background: #ffffff;
+    }
+    .mobile-profile-open .profile-menu-item {
+        width: 100%;
+        min-height: 56px;
+        margin: 0 0 12px;
+        padding: 14px 16px;
+        justify-content: flex-start;
+        border: 1px solid #e5e7eb;
+        border-radius: 14px;
+        background: #ffffff;
+        text-align: left;
+    }
+}
+
+/* Compact transaction heading with expandable filters */
+.transaction-section-heading {
+    margin-bottom: 14px;
+}
+.transaction-heading-text {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+.filter-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 40px;
+    padding: 9px 12px;
+    border: 1px solid #dbeafe;
+    border-radius: 11px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    white-space: nowrap;
+}
+.filter-toggle-btn .ui-icon {
+    width: 18px;
+    height: 18px;
+}
+.filter-toggle-btn.active {
+    background: #dbeafe;
+    border-color: #93c5fd;
+}
+.filter-container[hidden] {
+    display: none !important;
+}
+/* Inline transaction editing keeps the editor beside the selected record. */
+.transaction-item:has(.inline-edit-form) {
+    overflow: visible;
+    background: #ffffff;
+    border-color: #bfdbfe;
+    box-shadow: 0 4px 18px rgba(37, 99, 235, 0.08);
+}
+.transaction-item:has(.inline-edit-form) .transaction-card-content {
+    border-bottom: 1px solid #e5e7eb;
+    border-radius: 12px 12px 0 0;
+}
+.transaction-item .inline-edit-form {
+    display: block;
+    margin: 0;
+    padding: 18px 16px;
+    border: 0;
+    border-radius: 0 0 12px 12px;
+    box-shadow: none;
+    background: #ffffff;
+}
+.transaction-item .inline-edit-form h2 {
+    margin-bottom: 12px;
+    font-size: 16px;
+}
+.transaction-item .inline-edit-form label {
+    margin-top: 12px;
+}
+.transaction-item .inline-edit-form input,
+.transaction-item .inline-edit-form select {
+    min-height: 42px;
+}
+.transaction-item .inline-edit-form .form-actions {
+    position: sticky;
+    bottom: 0;
+    padding-top: 10px;
+    background: #ffffff;
 }
