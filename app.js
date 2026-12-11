@@ -1643,7 +1643,7 @@ async function initializeGoogleSignIn() {
 // 26B. GOOGLE LOGOUT
 // =====================================================
 
-function logoutUser() {
+async function logoutUser() {
 
     // Do not allow an account switch while cloud data is being written.
     if (syncInProgress) {
@@ -1714,7 +1714,9 @@ function logoutUser() {
         google.accounts.id.disableAutoSelect();
     }
 
+    googleSignInButton.replaceChildren();
     loginStatus.textContent = "You have been logged out.";
+    await initializeGoogleSignIn();
 
     console.log("User logged out successfully.");
 
