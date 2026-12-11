@@ -1588,7 +1588,7 @@ async function handleGoogleCredential(response) {
         loginStatus.textContent = "Connecting to your Google Drive...";
 
         // Request Drive authorization.
-        await requestGoogleAccessToken("consent");
+        await requestGoogleAccessToken("");
 
         // Confirm that the Drive token belongs to the same Google account.
         const userInfoResponse = await fetch(
@@ -1682,9 +1682,13 @@ async function initializeGoogleSignIn() {
 
             callback: handleGoogleCredential,
 
-            auto_select: false
+            auto_select: true
 
         });
+
+        // Attempt to restore the previously authorized Google account.
+        // The manual Google button remains available if automatic sign-in is unavailable.
+        google.accounts.id.prompt();
 
         google.accounts.id.renderButton(
             googleSignInButton,
@@ -2571,7 +2575,7 @@ async function startApplication() {
 
     try {
 
-        // Always show the login screen first.
+        // Show login while Google checks whether the previous session can be restored.
         loginScreen.classList.remove("hidden");
         dashboardScreen.classList.add("hidden");
 
