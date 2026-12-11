@@ -72,28 +72,6 @@
 
         <main class="app-container">
 
-            <!-- Signed-in Account -->
-            <section class="user-account-bar">
-
-                <div class="user-account-info">
-
-                    <strong>Signed in as</strong>
-
-                    <p id="accountEmail">Google Account</p>
-
-                </div>
-
-                <button
-                    type="button"
-                    id="logoutBtn"
-                    class="logout-btn"
-                >
-                    Logout
-                </button>
-
-            </section>
-
-
             <!-- Header -->
             <header class="header">
 
@@ -102,10 +80,50 @@
                     <p>Manage your money smartly</p>
                 </div>
 
-                <div class="profile-icon">₹</div>
+                <div class="profile-menu-wrapper">
+                    <button
+                        type="button"
+                        id="profileMenuBtn"
+                        class="profile-icon"
+                        aria-label="Open account menu"
+                        aria-haspopup="true"
+                        aria-expanded="false"
+                    >₹</button>
+
+                    <div id="profileDropdown" class="profile-dropdown hidden">
+                        <div class="profile-dropdown-account">
+                            <strong>Signed in as</strong>
+                            <span id="accountEmail">Google Account</span>
+                        </div>
+
+                        <button type="button" id="exportBackup" class="profile-menu-item">
+                            <span>↓</span> Download Backup
+                        </button>
+
+                        <button type="button" id="importBackup" class="profile-menu-item">
+                            <span>↑</span> Restore Backup
+                        </button>
+
+                        <input
+                            type="file"
+                            id="backupFile"
+                            accept=".json,application/json"
+                            hidden
+                        >
+
+                        <button type="button" id="logoutBtn" class="profile-menu-item logout-menu-item">
+                            Logout
+                        </button>
+                    </div>
+                </div>
 
             </header>
 
+            <!-- Retained hidden elements used by the legacy sync status code. -->
+            <div class="cloud-sync-section hidden" aria-hidden="true">
+                <button type="button" id="syncGoogleDrive" disabled>Sync Now</button>
+                <p id="syncStatus" role="status" aria-live="polite">Google Drive not connected</p>
+            </div>
 
             <!-- Balance Dashboard -->
             <section class="balance-card">
@@ -192,63 +210,6 @@
                 </div>
 
                 <div id="chartMessage"></div>
-
-            </section>
-
-
-            <!-- Backup, Restore and Google Drive -->
-            <section class="backup-section">
-
-                <h2>Backup & Restore</h2>
-
-                <p>Keep your expense data safe.</p>
-
-                <!-- Local Backup -->
-                <div class="backup-actions">
-
-                    <button type="button" id="exportBackup">
-                        Download Backup
-                    </button>
-
-                    <button type="button" id="importBackup">
-                        Restore Backup
-                    </button>
-
-                    <input
-                        type="file"
-                        id="backupFile"
-                        accept=".json,application/json"
-                        hidden
-                    >
-
-                </div>
-
-                <!-- Google Drive Cloud Sync -->
-                <div class="cloud-sync-section hidden" aria-hidden="true">
-
-                    <h3>Google Drive Cloud Sync</h3>
-
-                    <p>
-                        Access your transactions across devices.
-                    </p>
-
-                    <button
-                        type="button"
-                        id="syncGoogleDrive"
-                        disabled
-                    >
-                        Sync Now
-                    </button>
-
-                    <p
-                        id="syncStatus"
-                        role="status"
-                        aria-live="polite"
-                    >
-                        Google Drive not connected
-                    </p>
-
-                </div>
 
             </section>
 

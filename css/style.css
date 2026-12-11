@@ -397,6 +397,86 @@ footer {
     color: #b91c1c;
 }
 
+
+
+/* Compact account menu in the dashboard header */
+.profile-menu-wrapper {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.profile-icon {
+    border: 0;
+    padding: 0;
+    width: 44px;
+    height: 44px;
+    background: #d1fae5;
+    color: #047857;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 22px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.profile-icon:hover {
+    background: #a7f3d0;
+}
+
+.profile-dropdown {
+    position: absolute;
+    top: 54px;
+    right: 0;
+    z-index: 1000;
+    width: 245px;
+    padding: 10px;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.14);
+}
+
+.profile-dropdown-account {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 9px 10px 12px;
+    margin-bottom: 5px;
+    border-bottom: 1px solid #e5e7eb;
+    color: #374151;
+    font-size: 12px;
+}
+
+.profile-dropdown-account span {
+    overflow-wrap: anywhere;
+    color: #6b7280;
+}
+
+.profile-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 11px 10px;
+    border-radius: 8px;
+    background: transparent;
+    color: #111827;
+    text-align: left;
+    font-size: 13px;
+}
+
+.profile-menu-item:hover {
+    background: #f3f4f6;
+}
+
+.logout-menu-item {
+    margin-top: 5px;
+    border-top: 1px solid #e5e7eb;
+    border-radius: 0 0 8px 8px;
+    color: #b91c1c;
+}
+
 @media (max-width: 350px) {
     .login-card {
         padding: 30px 20px;

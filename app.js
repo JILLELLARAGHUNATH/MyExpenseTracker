@@ -2024,6 +2024,39 @@ async function logoutUser() {
 // Logout button event.
 logoutBtn.addEventListener("click", logoutUser);
 
+// Profile dropdown menu: account details, backup, restore and logout.
+const profileMenuBtn = document.getElementById("profileMenuBtn");
+const profileDropdown = document.getElementById("profileDropdown");
+
+profileMenuBtn.addEventListener("click", function(event) {
+    event.stopPropagation();
+    const isOpening = profileDropdown.classList.contains("hidden");
+    profileDropdown.classList.toggle("hidden");
+    profileMenuBtn.setAttribute("aria-expanded", String(isOpening));
+});
+
+document.addEventListener("click", function(event) {
+    if (!profileDropdown.contains(event.target) && !profileMenuBtn.contains(event.target)) {
+        profileDropdown.classList.add("hidden");
+        profileMenuBtn.setAttribute("aria-expanded", "false");
+    }
+});
+
+document.addEventListener("keydown", function(event) {
+    if (event.key === "Escape") {
+        profileDropdown.classList.add("hidden");
+        profileMenuBtn.setAttribute("aria-expanded", "false");
+    }
+});
+
+profileDropdown.addEventListener("click", function(event) {
+    if (event.target.closest("button")) {
+        profileDropdown.classList.add("hidden");
+        profileMenuBtn.setAttribute("aria-expanded", "false");
+    }
+});
+
+
 
 // =====================================================
 // 27. GOOGLE AUTHORIZATION
