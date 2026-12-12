@@ -66,10 +66,15 @@
     <main id="publicLanding" class="public-landing hidden">
         <header class="landing-header">
             <a class="landing-brand" href="/" aria-label="My Expense Tracker home">
-                <span class="landing-brand-mark" aria-hidden="true">₹</span>
+                <span class="landing-brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H20v14H6.5A2.5 2.5 0 0 1 4 16.5v-9ZM4 8h16m-6 5h6m-6 0a1.5 1.5 0 1 0 0 .01"/></svg></span>
                 <span>My Expense Tracker</span>
             </a>
-            <button type="button" id="landingSignInTop" class="landing-header-cta">Sign in</button>
+            <nav class="landing-nav" aria-label="Landing page navigation">
+                <a href="#featuresTitle">Features</a>
+                <a href="#howTitle">How it works</a>
+                <a href="#faqTitle">FAQs</a>
+            </nav>
+            <button type="button" id="landingSignInTop" class="landing-header-cta">Sign in <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
         </header>
 
         <section class="landing-hero" aria-labelledby="landingTitle">
@@ -78,7 +83,7 @@
                 <h1 id="landingTitle">Know where your money goes.</h1>
                 <p class="landing-lead">Track your income and expenses, understand your spending, and review your monthly finances in one simple place.</p>
                 <div class="landing-actions">
-                    <button type="button" id="landingSignIn" class="landing-primary-cta">Get started with Google <span aria-hidden="true">→</span></button>
+                    <button type="button" id="landingSignIn" class="landing-primary-cta">Get started with Google <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
                     <span class="landing-privacy-note">Your personal dashboard is available after sign-in.</span>
                 </div>
             </div>
@@ -87,8 +92,8 @@
                 <div class="preview-label">Available balance</div>
                 <div class="preview-balance">₹ 24,580.00</div>
                 <div class="preview-stats">
-                    <div><span class="preview-stat-icon income-icon">↗</span><span class="preview-stat-label">Income</span><strong>₹ 32,000</strong></div>
-                    <div><span class="preview-stat-icon expense-icon">↘</span><span class="preview-stat-label">Expenses</span><strong>₹ 7,420</strong></div>
+                    <div><span class="preview-stat-icon income-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16 16 5m-8 0h8v8"/></svg></span><span class="preview-stat-label">Income</span><strong>₹ 32,000</strong></div>
+                    <div><span class="preview-stat-icon expense-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 8 11 11m0-8v8H8"/></svg></span><span class="preview-stat-label">Expenses</span><strong>₹ 7,420</strong></div>
                 </div>
                 <div class="preview-chart" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
                 <p class="preview-disclaimer">Illustrative preview · not real account data</p>
@@ -102,12 +107,12 @@
                 <p>Useful tools to help you keep track of your personal finances.</p>
             </div>
             <div class="landing-feature-grid">
-                <article class="landing-feature-card"><span class="feature-icon">＋</span><h3>Record income and expenses</h3><p>Add transactions with an amount, category, date, and description.</p></article>
-                <article class="landing-feature-card"><span class="feature-icon">▤</span><h3>Organise transactions</h3><p>Search and filter records by type, category, and month.</p></article>
-                <article class="landing-feature-card"><span class="feature-icon">◔</span><h3>Understand monthly spending</h3><p>Review income, expenses, savings, and category-wise spending summaries.</p></article>
-                <article class="landing-feature-card"><span class="feature-icon">⇩</span><h3>Keep a readable record</h3><p>Download transaction reports as PDFs and keep a backup of your records.</p></article>
-                <article class="landing-feature-card"><span class="feature-icon">↻</span><h3>Sync across your devices</h3><p>Access your account data on supported devices when signed in and connected.</p></article>
-                <article class="landing-feature-card"><span class="feature-icon">⌑</span><h3>Sign in securely</h3><p>Use Google sign-in to access your own personal finance dashboard.</p></article>
+                <article class="landing-feature-card"><span class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-7-7h14"/></svg></span><h3>Record income and expenses</h3><p>Add transactions with an amount, category, date, and description.</p></article>
+                <article class="landing-feature-card"><span class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h11a2 2 0 0 1 2 2v14H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h3Zm0 0v4h8V4M8 13h8m-8 4h8"/></svg></span><h3>Organise transactions</h3><p>Search and filter records by type, category, and month.</p></article>
+                <article class="landing-feature-card"><span class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h16M8 15l3-4 3 2 5-7"/></svg></span><h3>Understand monthly spending</h3><p>Review income, expenses, savings, and category-wise spending summaries.</p></article>
+                <article class="landing-feature-card"><span class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 17v4h14v-4"/></svg></span><h3>Keep a readable record</h3><p>Download transaction reports as PDFs and keep a backup of your records.</p></article>
+                <article class="landing-feature-card"><span class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5m-4-2a7 7 0 0 1 12-3l3 3M4 14l3 3a7 7 0 0 0 12-3"/></svg></span><h3>Sync across your devices</h3><p>Access your account data on supported devices when signed in and connected.</p></article>
+                <article class="landing-feature-card"><span class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 6v5c0 5-3.4 8.2-8 10-4.6-1.8-8-5-8-10V6l8-3Zm-3 9 2 2 4-4"/></svg></span><h3>Sign in securely</h3><p>Use Google sign-in to access your own personal finance dashboard.</p></article>
             </div>
         </section>
 
@@ -125,7 +130,7 @@
         </section>
 
         <footer class="landing-footer">
-            <a class="landing-brand" href="/"><span class="landing-brand-mark" aria-hidden="true">₹</span><span>My Expense Tracker</span></a>
+            <a class="landing-brand" href="/"><span class="landing-brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H20v14H6.5A2.5 2.5 0 0 1 4 16.5v-9ZM4 8h16m-6 5h6m-6 0a1.5 1.5 0 1 0 0 .01"/></svg></span><span>My Expense Tracker</span></a>
             <p>Personal income and expense management.</p>
         </footer>
     </main>
