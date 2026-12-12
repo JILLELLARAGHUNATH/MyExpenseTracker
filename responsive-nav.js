@@ -4,7 +4,7 @@
   if (!nav) return;
   const mobileQuery = window.matchMedia("(max-width: 700px)");
   const sections = {
-    home: ["homeBalanceSection", "homeActionsSection"],
+    home: ["homeBalanceSection", "homeActionsSection", "transactionForm"],
     transactions: ["transactionsSection"],
     summary: ["summaryMonthSection", "summaryChartSection"],
     profile: ["profileSection"]
