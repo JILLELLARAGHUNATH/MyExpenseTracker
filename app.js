@@ -852,7 +852,7 @@ expenseForm.addEventListener("submit", async function(event) {
 
         tx.oncomplete = function() {
 
-            console.log("Transaction saved:", transaction);
+            console.log("Transaction saved successfully.");
 
             editingTransactionId = null;
             currentType = "";
@@ -914,7 +914,7 @@ async function loadTransactions() {
 
             transactions = request.result;
 
-            console.log("Transactions loaded:", transactions);
+            console.log("Transactions loaded successfully.");
 
             updateDashboard();
 
@@ -2189,7 +2189,7 @@ async function initializeRealtimeSync() {
     });
 
     realtimeReady = true;
-    console.log("Firebase realtime synchronization connected for:", currentUser.email);
+    console.log("Firebase realtime synchronization connected.");
 }
 
 function stopRealtimeSync() {
@@ -2396,7 +2396,7 @@ async function handleGoogleCredential(response) {
         setSyncStatus(firebaseConnectionMessage
             ? "Signed in. Changes are saved locally." + firebaseConnectionMessage
             : "Realtime sync connected. Changes sync automatically across your devices.");
-        console.log("Signed in successfully:", currentUser.email);
+        console.log("Signed in successfully.");
     } catch (error) {
         console.error("Google sign-in error:", error);
         currentUser = null;
@@ -3541,7 +3541,7 @@ async function startApplication() {
                         setSyncStatus("Session restored. Sign out and sign in again to activate realtime synchronization on this device.");
                     }
 
-                    console.log("Login session restored:", currentUser.email);
+                    console.log("Login session restored successfully.");
                     return;
                 }
             }
