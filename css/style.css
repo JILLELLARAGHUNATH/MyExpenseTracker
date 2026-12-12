@@ -1588,3 +1588,89 @@ footer {
   border-top-color: #e9e1f5;
   background: rgba(255, 255, 255, .88);
 }
+
+
+/* PUBLIC LANDING PAGE — balanced multicolor fintech palette */
+.public-landing {
+  --landing-ink: #21163d;
+  --landing-muted: #71658b;
+  --landing-blue: #6941c6;
+  background:
+    radial-gradient(ellipse at 10% 5%, rgba(34,211,238,.13), transparent 27rem),
+    radial-gradient(ellipse at 88% 8%, rgba(168,85,247,.16), transparent 31rem),
+    radial-gradient(ellipse at 78% 58%, rgba(251,146,60,.08), transparent 28rem),
+    linear-gradient(180deg,#fdfaff 0%,#f8f6ff 48%,#f6fbff 100%);
+}
+.public-landing .landing-brand-mark {
+  background: linear-gradient(135deg,#8b5cf6 0%,#6366f1 52%,#0ea5e9 100%);
+  box-shadow: 0 8px 20px rgba(99,102,241,.24);
+}
+.public-landing .landing-eyebrow {
+  color:#6941c6;
+  border-color:#e6d9ff;
+  background:linear-gradient(100deg,#f4edff,#ecf7ff);
+}
+.public-landing .landing-eyebrow::before { background:#8b5cf6; box-shadow:0 0 0 4px #eadfff; }
+.public-landing .landing-hero h1 {
+  background:linear-gradient(105deg,#21163d 5%,#6941c6 43%,#2563eb 72%,#0891b2 100%);
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+}
+.public-landing .landing-primary-cta {
+  background:linear-gradient(110deg,#8b5cf6 0%,#6366f1 48%,#2563eb 100%);
+  box-shadow:0 12px 25px rgba(99,102,241,.24);
+}
+.public-landing .landing-primary-cta:hover {
+  background:linear-gradient(110deg,#7c3aed 0%,#4f46e5 48%,#1d4ed8 100%);
+}
+.public-landing .landing-header-cta { color:#5b35bd; border-color:#e4dafa; }
+.public-landing .landing-header-cta:hover { background:#f4efff; }
+.public-landing .landing-preview {
+  border-color:#e8def8;
+  box-shadow:0 28px 80px rgba(67,42,112,.13),0 3px 10px rgba(67,42,112,.04);
+}
+.public-landing .landing-preview::before {
+  background:linear-gradient(135deg,#e9ddff 0%,#e2f2ff 55%,#e0fbf4 100%);
+}
+.public-landing .preview-chart span {
+  background:linear-gradient(180deg,#67e8f9 0%,#6366f1 100%);
+}
+.public-landing .preview-chart span:nth-child(3n) { background:linear-gradient(180deg,#c4b5fd,#8b5cf6); }
+.public-landing .preview-chart span:nth-child(4n) { background:linear-gradient(180deg,#6ee7b7,#10b981); }
+.public-landing .income-icon { color:#047857; background:#d1fae5; }
+.public-landing .expense-icon { color:#be123c; background:#ffe4e6; }
+.public-landing .landing-feature-card {
+  border-color:#e9e3f4;
+  background:linear-gradient(150deg,#fff 0%,#fdfbff 100%);
+}
+.public-landing .landing-feature-card:nth-child(6n + 1) .feature-icon {
+  color:#6d28d9; border-color:#e9d5ff; background:linear-gradient(145deg,#faf5ff,#ede9fe);
+}
+.public-landing .landing-feature-card:nth-child(6n + 2) .feature-icon {
+  color:#0369a1; border-color:#bae6fd; background:linear-gradient(145deg,#f0f9ff,#e0f2fe);
+}
+.public-landing .landing-feature-card:nth-child(6n + 3) .feature-icon {
+  color:#047857; border-color:#a7f3d0; background:linear-gradient(145deg,#ecfdf5,#d1fae5);
+}
+.public-landing .landing-feature-card:nth-child(6n + 4) .feature-icon {
+  color:#c2410c; border-color:#fed7aa; background:linear-gradient(145deg,#fff7ed,#ffedd5);
+}
+.public-landing .landing-feature-card:nth-child(6n + 5) .feature-icon {
+  color:#be123c; border-color:#fecdd3; background:linear-gradient(145deg,#fff1f2,#ffe4e6);
+}
+.public-landing .landing-feature-card:nth-child(6n) .feature-icon {
+  color:#0e7490; border-color:#a5f3fc; background:linear-gradient(145deg,#ecfeff,#cffafe);
+}
+.public-landing .landing-feature-card:hover { border-color:#d8c9f2; }
+.public-landing .landing-how li:nth-child(1)::before { color:#6d28d9; background:#f3e8ff; }
+.public-landing .landing-how li:nth-child(2)::before { color:#0369a1; background:#e0f2fe; }
+.public-landing .landing-how li:nth-child(3)::before { color:#047857; background:#d1fae5; }
+.public-landing .landing-faq summary::after { color:#6941c6; }
+.public-landing .landing-footer {
+  border-top-color:#e9e1f5;
+  background:linear-gradient(100deg,#fff 0%,#faf7ff 50%,#f2fbff 100%);
+}
+@media (prefers-reduced-motion:reduce) {
+  .public-landing .landing-primary-cta { transition:none; }
+}
