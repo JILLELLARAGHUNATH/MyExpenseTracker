@@ -1831,41 +1831,51 @@ downloadTransactionsPdfBtn.addEventListener("click", downloadTransactionsPDF);
 // 24. BACKUP - EXPORT
 // =====================================================
 
-function exportBackup() {
+async function exportBackup() {
+    try {
+        if (!currentUser || !currentUser.sub) {
+            throw new Error("Please sign in before creating a backup.");
+        }
 
-    if (transactions.length === 0) {
+        const categories = await loadCustomCategories();
+        const deletedIds = await getDeletedMap();
+        if (transactions.length === 0 &&
+            categories.income.length === 0 &&
+            categories.expense.length === 0) {
+            await showAppDialog("There is no transaction or custom-category data to back up.");
+            return;
+        }
 
-        showAppDialog("No transactions available to backup.");
+        const backup = {
+            format: "my-expense-tracker-backup",
+            version: 2,
+            exportedAt: new Date().toISOString(),
+            account: {
+                uid: currentUser.sub,
+                email: currentUser.email || ""
+            },
+            transactions: transactions,
+            customCategories: categories,
+            deletedIds: deletedIds
+        };
 
-        return;
+        const blob = new Blob([JSON.stringify(backup, null, 4)], {
+            type: "application/json"
+        });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `expense-backup-${getTodayDate()}.json`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
 
+        await showAppDialog("Backup downloaded. This file contains private financial information; keep it somewhere safe.");
+    } catch (error) {
+        console.error("Backup export failed:", error);
+        await showAppDialog("Unable to create backup: " + error.message);
     }
-
-    const backupData = JSON.stringify(transactions, null, 4);
-
-    const blob = new Blob([backupData], {
-        type: "application/json"
-    });
-
-    const url = URL.createObjectURL(blob);
-
-    const link = document.createElement("a");
-
-    link.href = url;
-
-    link.download =
-        `expense-backup-${getTodayDate()}.json`;
-
-    document.body.appendChild(link);
-
-    link.click();
-
-    document.body.removeChild(link);
-
-    URL.revokeObjectURL(url);
-
-    showAppDialog("Backup downloaded successfully!");
-
 }
 
 exportBackupBtn.addEventListener("click", exportBackup);
@@ -1876,128 +1886,176 @@ exportBackupBtn.addEventListener("click", exportBackup);
 // =====================================================
 
 importBackupBtn.addEventListener("click", function() {
-
     backupFileInput.click();
-
 });
 
+function isValidBackupDate(value) {
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const parsed = new Date(value + "T00:00:00.000Z");
+    return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
+function validateBackupTransactions(items) {
+    if (!Array.isArray(items)) throw new Error("The backup does not contain a valid transaction list.");
+    const seenIds = new Set();
+
+    for (const item of items) {
+        if (!item || !Number.isSafeInteger(item.id) ||
+            (item.type !== "income" && item.type !== "expense") ||
+            typeof item.amount !== "number" || !Number.isFinite(item.amount) || item.amount <= 0 ||
+            typeof item.category !== "string" || !item.category.trim() ||
+            !isValidBackupDate(item.date) ||
+            (item.description !== undefined && typeof item.description !== "string")) {
+            throw new Error("The backup contains invalid transaction data. Nothing was restored.");
+        }
+        if (seenIds.has(item.id)) throw new Error("The backup contains duplicate transaction IDs. Nothing was restored.");
+        seenIds.add(item.id);
+    }
+}
+
+function validateBackupCategories(value) {
+    const result = { income: [], expense: [] };
+    if (value == null) return result;
+    if (typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid custom-category data.");
+
+    ["income", "expense"].forEach(function(type) {
+        const list = value[type] === undefined ? [] : value[type];
+        if (!Array.isArray(list) || !list.every(name =>
+            typeof name === "string" && name.trim().length > 0 && name.length <= 60
+        )) throw new Error("Invalid " + type + " categories in backup.");
+
+        const seen = new Set();
+        result[type] = list.map(name => name.trim().replace(/\s+/g, " ")).filter(name => {
+            const key = name.toLowerCase();
+            if (seen.has(key)) return false;
+            seen.add(key);
+            return true;
+        });
+    });
+    return result;
+}
+
 backupFileInput.addEventListener("change", async function() {
-
-    const file = backupFileInput.files[0];
-
+    const file = backupFileInput.files && backupFileInput.files[0];
     if (!file) return;
 
     try {
+        if (!currentUser || !currentUser.sub) throw new Error("Please sign in before restoring a backup.");
+        if (file.size > 10 * 1024 * 1024) throw new Error("Backup file must be smaller than 10 MB.");
 
-        const backupData = JSON.parse(await file.text());
+        const parsed = JSON.parse(await file.text());
+        const legacyFormat = Array.isArray(parsed);
+        const backup = legacyFormat ? {
+            transactions: parsed,
+            customCategories: {},
+            deletedIds: {},
+            account: null
+        } : parsed;
 
-        if (!Array.isArray(backupData)) {
-
-            throw new Error("Invalid backup file format.");
-
+        if (!legacyFormat && (!backup || backup.format !== "my-expense-tracker-backup" ||
+            backup.version !== 2 || !Array.isArray(backup.transactions))) {
+            throw new Error("Unsupported backup format or version.");
         }
 
-        const validBackup = backupData.every(function(item) {
-
-            return (
-                item &&
-                Number.isFinite(item.id) &&
-                (item.type === "income" || item.type === "expense") &&
-                Number.isFinite(item.amount) &&
-                item.amount > 0 &&
-                typeof item.category === "string" &&
-                item.category.trim() !== "" &&
-                typeof item.date === "string" &&
-                /^\d{4}-\d{2}-\d{2}$/.test(item.date) &&
-                (
-                    item.description === undefined ||
-                    typeof item.description === "string"
-                )
-            );
-
-        });
-
-        if (!validBackup) {
-
-            throw new Error("Backup contains invalid transaction data.");
-
+        validateBackupTransactions(backup.transactions);
+        const backupCategories = validateBackupCategories(backup.customCategories);
+        const backupDeletedIds = backup.account?.uid === currentUser.sub ? (backup.deletedIds || {}) : {}; // Deletion markers belong to their original account.
+        if (typeof backupDeletedIds !== "object" || Array.isArray(backupDeletedIds)) {
+            throw new Error("Invalid deletion metadata in backup.");
         }
+
+        const backupEmail = typeof backup.account?.email === "string" ? backup.account.email : "";
+        const backupUid = typeof backup.account?.uid === "string" ? backup.account.uid : "";
+        const mismatch = Boolean((backupUid && backupUid !== currentUser.sub) ||
+            (backupEmail && currentUser.email && backupEmail.toLowerCase() !== currentUser.email.toLowerCase()));
+
+        const currentIds = new Set(transactions.map(item => item.id));
+        const overwriteCount = backup.transactions.filter(item => currentIds.has(item.id)).length;
+        const identityWarning = mismatch
+            ? "\n\nWarning: This backup belongs to a different Google account (" + (backupEmail || "unknown account") + "). Its data will be copied into the currently signed-in account."
+            : backup.account
+                ? "\n\nBackup account: " + (backupEmail || "same account")
+                : "\n\nThis is an older backup without account identity information.";
+
+        const confirmed = await showAppConfirm(
+            "Restore " + backup.transactions.length + " transactions?" + identityWarning +
+            "\n\nThis merges records: matching transaction IDs will be replaced, and other existing records will remain. " +
+            overwriteCount + " current records will be replaced. Custom categories will be merged. " +
+            "\n\nDownload a fresh backup first if you may need to undo this.",
+            { title: "Confirm backup restore", confirmText: "Restore backup" }
+        );
+        if (!confirmed) return;
 
         const db = await openDatabase();
+        await new Promise(function(resolve, reject) {
+            const tx = db.transaction(["transactions", "syncMetadata"], "readwrite");
+            const store = tx.objectStore("transactions");
+            const metadata = tx.objectStore("syncMetadata");
+            const deletedRequest = metadata.get("deletedIds");
+            const categoriesRequest = metadata.get("customCategories");
+            let deletedReady = false;
+            let categoriesReady = false;
 
-        const tx = db.transaction(
-            ["transactions", "syncMetadata"],
-            "readwrite"
-        );
+            function applyRestore() {
+                if (!deletedReady || !categoriesReady) return;
 
-        const store = tx.objectStore("transactions");
+                const deletedMap = Object.assign({}, deletedRequest.result?.value || {}, backupDeletedIds);
+                const now = Date.now();
+                backup.transactions.forEach(function(item) {
+                    store.put({
+                        ...item,
+                        createdAt: Number.isFinite(item.createdAt) ? item.createdAt : now,
+                        updatedAt: now
+                    });
+                    delete deletedMap[String(item.id)];
+                });
 
-        const metadataStore = tx.objectStore("syncMetadata");
+                const existing = categoriesRequest.result?.value || {};
+                const merged = { income: [], expense: [] };
+                ["income", "expense"].forEach(function(type) {
+                    const combined = [
+                        ...(Array.isArray(existing[type]) ? existing[type] : []),
+                        ...backupCategories[type]
+                    ];
+                    const seen = new Set();
+                    merged[type] = combined.filter(name => {
+                        if (typeof name !== "string" || !name.trim()) return false;
+                        const key = name.trim().toLowerCase();
+                        if (seen.has(key)) return false;
+                        seen.add(key);
+                        return true;
+                    });
+                });
 
-        const metadataRequest = metadataStore.get("deletedIds");
+                metadata.put({ key: "deletedIds", value: deletedMap });
+                metadata.put({ key: "customCategories", value: merged });
+            }
 
-        const now = Date.now();
+            deletedRequest.onsuccess = function() { deletedReady = true; applyRestore(); };
+            categoriesRequest.onsuccess = function() { categoriesReady = true; applyRestore(); };
+            deletedRequest.onerror = categoriesRequest.onerror = function() {
+                try { tx.abort(); } catch (_) {}
+                reject(tx.error || new Error("Could not read backup metadata."));
+            };
+            tx.oncomplete = resolve;
+            tx.onerror = function() { reject(tx.error || new Error("Restore failed.")); };
+            tx.onabort = function() { reject(tx.error || new Error("Restore was cancelled.")); };
+        });
 
-        const deletedMap = {};
-
-        metadataRequest.onsuccess = function() {
-
-            Object.assign(
-                deletedMap,
-                metadataRequest.result?.value || {}
-            );
-
-            backupData.forEach(function(item) {
-
-                const restoredItem = {
-                    ...item,
-                    createdAt: item.createdAt || now,
-                    updatedAt: now
-                };
-
-                delete deletedMap[String(item.id)];
-
-                store.put(restoredItem);
-
-            });
-
-            metadataStore.put({
-                key: "deletedIds",
-                value: deletedMap
-            });
-
-        };
-
-        tx.oncomplete = function() {
-
-            showAppDialog("Backup restored successfully!");
-
-            loadTransactions();
-
-            scheduleCloudSync();
-
-        };
-
-        tx.onerror = function() {
-
-            showAppDialog("Unable to restore backup.");
-
-        };
-
-    } catch(error) {
-
-        showAppDialog("Restore failed: " + error.message);
-
+        customCategories = await loadCustomCategories();
+        await loadTransactions();
+        updateCategories(currentType || "expense");
+        scheduleRealtimeSync();
+        await showAppDialog("Backup restored. Matching transaction IDs were replaced, other records were kept, and custom categories were merged.");
+    } catch (error) {
+        console.error("Backup restore failed:", error);
+        await showAppDialog("Restore failed: " + error.message);
     } finally {
-
         backupFileInput.value = "";
-
     }
-
 });
 
 
-// =====================================================
 // FIREBASE INITIALIZATION AND REALTIME SYNCHRONIZATION
 // =====================================================
 
@@ -3500,7 +3558,8 @@ async function startApplication() {
 
         loginScreen.classList.add("hidden");
         dashboardScreen.classList.add("hidden");
-        document.getElementById("publicLanding").classList.remove("hidden");
+        document.getElementById("publicLanding").classList.add("hidden");
+        document.getElementById("startupScreen").classList.remove("hidden");
         syncGoogleDriveBtn.disabled = true;
 
         currentUser = null;
@@ -3521,6 +3580,7 @@ async function startApplication() {
                     await migrateOriginalAccountData();
                     await loadTransactions();
                     accountEmail.textContent = currentUser.email;
+                    document.getElementById("startupScreen").classList.add("hidden");
                     document.getElementById("publicLanding").classList.add("hidden");
                     dashboardScreen.classList.remove("hidden");
                     syncGoogleDriveBtn.disabled = false;
@@ -3550,12 +3610,14 @@ async function startApplication() {
         }
 
         currentUser = null;
+        document.getElementById("startupScreen").classList.add("hidden");
         loginScreen.classList.add("hidden");
         document.getElementById("publicLanding").classList.remove("hidden");
         await initializeGoogleSignIn();
         console.log("Expense Tracker is ready. Please sign in.");
     } catch (error) {
         console.error("Application startup error:", error);
+        document.getElementById("startupScreen").classList.add("hidden");
         loginScreen.classList.add("hidden");
         document.getElementById("publicLanding").classList.remove("hidden");
         loginStatus.textContent = "Unable to start the application: " + error.message;
