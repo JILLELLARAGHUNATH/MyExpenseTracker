@@ -2388,6 +2388,7 @@ async function handleGoogleCredential(response) {
         }
 
         accountEmail.textContent = currentUser.email;
+        document.getElementById("publicLanding").classList.add("hidden");
         loginScreen.classList.add("hidden");
         dashboardScreen.classList.remove("hidden");
         syncGoogleDriveBtn.disabled = false;
@@ -2408,6 +2409,7 @@ async function handleGoogleCredential(response) {
             database = null;
             currentDatabaseName = null;
         }
+        document.getElementById("publicLanding").classList.add("hidden");
         loginScreen.classList.remove("hidden");
         dashboardScreen.classList.add("hidden");
         loginStatus.textContent = error.message;
@@ -2521,9 +2523,10 @@ async function logoutUser() {
     // Reset account information.
     accountEmail.textContent = "";
 
-    // Hide dashboard and show login screen.
+    // Return to the public landing page after logout.
     dashboardScreen.classList.add("hidden");
-    loginScreen.classList.remove("hidden");
+    loginScreen.classList.add("hidden");
+    document.getElementById("publicLanding").classList.remove("hidden");
 
     // Disable sync until another account signs in.
     syncGoogleDriveBtn.disabled = true;
@@ -3454,8 +3457,36 @@ window.addEventListener("offline", function() {
     setMobileView("home");
 })();
 
+// Public landing page navigation. The authenticated dashboard remains unchanged.
+const publicLanding = document.getElementById("publicLanding");
+const landingSignInButtons = [
+    document.getElementById("landingSignIn"),
+    document.getElementById("landingSignInTop")
+].filter(Boolean);
+const backToLandingButton = document.getElementById("backToLanding");
+
+function showSignInScreen() {
+    publicLanding.classList.add("hidden");
+    loginScreen.classList.remove("hidden");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function showPublicLanding() {
+    loginScreen.classList.add("hidden");
+    publicLanding.classList.remove("hidden");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+landingSignInButtons.forEach(function(button) {
+    button.addEventListener("click", showSignInScreen);
+});
+
+if (backToLandingButton) {
+    backToLandingButton.addEventListener("click", showPublicLanding);
+}
+
 // =====================================================
-// 41. START APPLICATION - LOGIN FIRST
+// 41. START APPLICATION - PUBLIC LANDING / AUTHENTICATED DASHBOARD
 // =====================================================
 
 async function startApplication() {
@@ -3469,6 +3500,7 @@ async function startApplication() {
 
         loginScreen.classList.add("hidden");
         dashboardScreen.classList.add("hidden");
+        document.getElementById("publicLanding").classList.remove("hidden");
         syncGoogleDriveBtn.disabled = true;
 
         currentUser = null;
@@ -3489,6 +3521,7 @@ async function startApplication() {
                     await migrateOriginalAccountData();
                     await loadTransactions();
                     accountEmail.textContent = currentUser.email;
+                    document.getElementById("publicLanding").classList.add("hidden");
                     dashboardScreen.classList.remove("hidden");
                     syncGoogleDriveBtn.disabled = false;
 
@@ -3517,12 +3550,14 @@ async function startApplication() {
         }
 
         currentUser = null;
-        loginScreen.classList.remove("hidden");
+        loginScreen.classList.add("hidden");
+        document.getElementById("publicLanding").classList.remove("hidden");
         await initializeGoogleSignIn();
         console.log("Expense Tracker is ready. Please sign in.");
     } catch (error) {
         console.error("Application startup error:", error);
-        loginScreen.classList.remove("hidden");
+        loginScreen.classList.add("hidden");
+        document.getElementById("publicLanding").classList.remove("hidden");
         loginStatus.textContent = "Unable to start the application: " + error.message;
     }
 }

@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://money-my-tracker-app.vercel.app/sitemap.xml

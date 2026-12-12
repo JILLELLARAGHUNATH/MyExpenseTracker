@@ -6,26 +6,50 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#111827">
+    <meta name="description" content="Track income and expenses, review monthly summaries, understand category-wise spending, and manage your personal finances with My Expense Tracker.">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <link rel="canonical" href="https://money-my-tracker-app.vercel.app/">
 
-    <title>My Expense Tracker</title>
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="My Expense Tracker">
+    <meta property="og:title" content="My Expense Tracker – Personal Income & Expense Manager">
+    <meta property="og:description" content="A simple way to track income, manage expenses, and understand your monthly spending.">
+    <meta property="og:url" content="https://money-my-tracker-app.vercel.app/">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="My Expense Tracker – Personal Finance Manager">
+    <meta name="twitter:description" content="Track income, manage expenses, and review your monthly financial summary.">
+
+    <title>My Expense Tracker – Personal Income & Expense Manager</title>
+
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "My Expense Tracker",
+      "url": "https://money-my-tracker-app.vercel.app/",
+      "applicationCategory": "FinanceApplication",
+      "operatingSystem": "Any device with a modern web browser",
+      "description": "A personal finance web application for recording income and expenses, reviewing monthly summaries, and understanding category-wise spending."
+    }
+    </script>
 
     <link rel="stylesheet" href="css/style.css">
     <link rel="manifest" href="manifest.json">
 
     <!-- PDF export libraries -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js" defer></script>
 
     <!-- Chart.js -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
 
     <!-- Google Identity Services -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
 
     <!-- Firebase compat SDKs (plain HTML/JavaScript; no npm build required) -->
-    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" defer></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js" defer></script>
 
     <!-- Application JavaScript -->
     <script src="app.js" defer></script>
@@ -33,11 +57,79 @@
 
 <body>
 
+    <!-- Public, search-indexable product information. No personal financial data is rendered here. -->
+    <main id="publicLanding" class="public-landing">
+        <header class="landing-header">
+            <a class="landing-brand" href="/" aria-label="My Expense Tracker home">
+                <span class="landing-brand-mark" aria-hidden="true">₹</span>
+                <span>My Expense Tracker</span>
+            </a>
+            <button type="button" id="landingSignInTop" class="landing-header-cta">Sign in</button>
+        </header>
+
+        <section class="landing-hero" aria-labelledby="landingTitle">
+            <div class="landing-hero-copy">
+                <span class="landing-eyebrow">PERSONAL FINANCE, MADE CLEAR</span>
+                <h1 id="landingTitle">Know where your money goes.</h1>
+                <p class="landing-lead">Track your income and expenses, understand your spending, and review your monthly finances in one simple place.</p>
+                <div class="landing-actions">
+                    <button type="button" id="landingSignIn" class="landing-primary-cta">Get started with Google <span aria-hidden="true">→</span></button>
+                    <span class="landing-privacy-note">Your personal dashboard is available after sign-in.</span>
+                </div>
+            </div>
+            <div class="landing-preview" aria-label="Illustration of a personal finance summary">
+                <div class="preview-topline"><span>Monthly overview</span><span class="preview-dot"></span></div>
+                <div class="preview-label">Available balance</div>
+                <div class="preview-balance">₹ 24,580.00</div>
+                <div class="preview-stats">
+                    <div><span class="preview-stat-icon income-icon">↗</span><span class="preview-stat-label">Income</span><strong>₹ 32,000</strong></div>
+                    <div><span class="preview-stat-icon expense-icon">↘</span><span class="preview-stat-label">Expenses</span><strong>₹ 7,420</strong></div>
+                </div>
+                <div class="preview-chart" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+                <p class="preview-disclaimer">Illustrative preview · not real account data</p>
+            </div>
+        </section>
+
+        <section class="landing-features" aria-labelledby="featuresTitle">
+            <div class="landing-section-heading">
+                <span class="landing-eyebrow">EVERYDAY MONEY MANAGEMENT</span>
+                <h2 id="featuresTitle">The essentials, all in one place.</h2>
+                <p>Useful tools to help you keep track of your personal finances.</p>
+            </div>
+            <div class="landing-feature-grid">
+                <article class="landing-feature-card"><span class="feature-icon">＋</span><h3>Record income and expenses</h3><p>Add transactions with an amount, category, date, and description.</p></article>
+                <article class="landing-feature-card"><span class="feature-icon">▤</span><h3>Organise transactions</h3><p>Search and filter records by type, category, and month.</p></article>
+                <article class="landing-feature-card"><span class="feature-icon">◔</span><h3>Understand monthly spending</h3><p>Review income, expenses, savings, and category-wise spending summaries.</p></article>
+                <article class="landing-feature-card"><span class="feature-icon">⇩</span><h3>Keep a readable record</h3><p>Download transaction reports as PDFs and keep a backup of your records.</p></article>
+                <article class="landing-feature-card"><span class="feature-icon">↻</span><h3>Sync across your devices</h3><p>Access your account data on supported devices when signed in and connected.</p></article>
+                <article class="landing-feature-card"><span class="feature-icon">⌑</span><h3>Sign in securely</h3><p>Use Google sign-in to access your own personal finance dashboard.</p></article>
+            </div>
+        </section>
+
+        <section class="landing-how" aria-labelledby="howTitle">
+            <div><span class="landing-eyebrow">GET STARTED</span><h2 id="howTitle">A clearer view of your money in three steps.</h2></div>
+            <ol><li><strong>Sign in</strong><span>Use your Google account to access your private workspace.</span></li><li><strong>Add transactions</strong><span>Record income and expenses as they happen.</span></li><li><strong>Review your month</strong><span>Use summaries and category breakdowns to understand your spending.</span></li></ol>
+        </section>
+
+        <section class="landing-faq" aria-labelledby="faqTitle">
+            <div class="landing-section-heading"><span class="landing-eyebrow">COMMON QUESTIONS</span><h2 id="faqTitle">About My Expense Tracker</h2></div>
+            <details><summary>What can I track?</summary><p>You can record income and expenses with categories, dates, and descriptions, then review and filter those transactions.</p></details>
+            <details><summary>Can I review my monthly spending?</summary><p>Yes. The dashboard includes monthly income, expenses, net savings, and category-wise expense summaries.</p></details>
+            <details><summary>Can I use it on more than one device?</summary><p>Sign in with the same Google account on supported devices. Cloud synchronization requires a working internet connection.</p></details>
+            <details><summary>Are my financial records public?</summary><p>No financial records are displayed on this public information page. Sign-in is required to open the personal dashboard. Your account data access also depends on the Firebase security rules configured for the application.</p></details>
+        </section>
+
+        <footer class="landing-footer">
+            <a class="landing-brand" href="/"><span class="landing-brand-mark" aria-hidden="true">₹</span><span>My Expense Tracker</span></a>
+            <p>Personal income and expense management.</p>
+        </footer>
+    </main>
+
     <!-- =========================================
          GOOGLE LOGIN SCREEN
     ========================================== -->
 
-    <main id="loginScreen" class="login-screen">
+    <main id="loginScreen" class="login-screen hidden">
 
         <div class="login-card">
 
@@ -48,6 +140,8 @@
             <h1>My Expense Tracker</h1>
 
             <h2>Welcome Back</h2>
+
+            <button type="button" id="backToLanding" class="login-back-link">← Back to website</button>
 
             <p>
                 Sign in with your Google account
