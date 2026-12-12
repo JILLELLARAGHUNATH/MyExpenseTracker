@@ -1755,3 +1755,109 @@ footer {
 @media (prefers-reduced-motion:reduce) {
   .public-landing * { scroll-behavior:auto !important; transition-duration:0.01ms !important; }
 }
+
+
+/* Landing page: confident color, stronger contrast, lively but deliberate */
+.public-landing {
+  background:#fff !important;
+  color:#211735 !important;
+}
+.public-landing .landing-header,
+.public-landing .landing-nav {
+  background:rgba(255,255,255,.97) !important;
+  border-bottom:1px solid #eee8f7 !important;
+}
+.public-landing .landing-brand-mark {
+  background:#7042d2 !important;
+  color:#fff !important;
+  box-shadow:0 5px 14px rgba(112,66,210,.22) !important;
+}
+.public-landing .landing-hero {
+  background:
+    radial-gradient(ellipse at 4% 20%,rgba(216,199,255,.62),transparent 34%),
+    radial-gradient(ellipse at 96% 82%,rgba(190,232,255,.58),transparent 32%),
+    #faf8ff !important;
+  border-radius:0 0 36px 36px;
+}
+.public-landing .landing-eyebrow {
+  color:#6032bd !important;
+  background:#eee6ff !important;
+  border:1px solid #d9c8ff !important;
+  font-weight:700 !important;
+}
+.public-landing .landing-eyebrow::before {
+  background:#8b5cf6 !important;
+  box-shadow:0 0 0 4px #e2d5ff !important;
+}
+.public-landing .landing-hero h1 {
+  color:#211735 !important;
+  background:linear-gradient(100deg,#24143f 0%,#6334c2 48%,#176c9a 100%) !important;
+  -webkit-background-clip:text !important;
+  background-clip:text !important;
+  -webkit-text-fill-color:transparent !important;
+}
+.public-landing .landing-hero p,
+.public-landing .landing-section-intro { color:#625873 !important; }
+.public-landing .landing-primary-cta {
+  background:#7042d2 !important;
+  color:#fff !important;
+  box-shadow:0 8px 20px rgba(112,66,210,.25) !important;
+}
+.public-landing .landing-primary-cta:hover { background:#592bb8 !important; }
+.public-landing .landing-header-cta {
+  color:#6032bd !important;
+  border:1px solid #d8c8f4 !important;
+  background:#f7f2ff !important;
+}
+.public-landing .landing-preview {
+  background:#fff !important;
+  border:1px solid #e5dcf4 !important;
+  box-shadow:0 24px 55px rgba(45,26,79,.13) !important;
+}
+.public-landing .landing-preview::before {
+  background:linear-gradient(120deg,#eee5ff,#e4f5ff) !important;
+}
+.public-landing .preview-chart span {
+  background:#8b5cf6 !important;
+  border-radius:6px 6px 2px 2px !important;
+}
+.public-landing .preview-chart span:nth-child(3n) { background:#18a6b8 !important; }
+.public-landing .preview-chart span:nth-child(4n) { background:#22a06b !important; }
+.public-landing .income-icon { color:#08784d !important; background:#d9f7e9 !important; }
+.public-landing .expense-icon { color:#c12e59 !important; background:#ffe0e9 !important; }
+.public-landing .landing-feature-card {
+  background:#fff !important;
+  border:1px solid #e9e2f2 !important;
+  box-shadow:0 5px 18px rgba(45,26,79,.055) !important;
+  border-radius:18px !important;
+}
+.public-landing .landing-feature-card:hover {
+  transform:translateY(-4px);
+  border-color:#cbb7f1 !important;
+  box-shadow:0 14px 28px rgba(65,39,111,.11) !important;
+}
+.public-landing .landing-feature-card .feature-icon {
+  border:0 !important;
+  border-radius:14px !important;
+  box-shadow:none !important;
+}
+.public-landing .landing-feature-card:nth-child(6n + 1) .feature-icon { color:#6733c6 !important; background:#eee5ff !important; }
+.public-landing .landing-feature-card:nth-child(6n + 2) .feature-icon { color:#0876a5 !important; background:#def4ff !important; }
+.public-landing .landing-feature-card:nth-child(6n + 3) .feature-icon { color:#08784d !important; background:#d9f7e9 !important; }
+.public-landing .landing-feature-card:nth-child(6n + 4) .feature-icon { color:#b65a08 !important; background:#fff0d6 !important; }
+.public-landing .landing-feature-card:nth-child(6n + 5) .feature-icon { color:#c12e59 !important; background:#ffe0e9 !important; }
+.public-landing .landing-feature-card:nth-child(6n) .feature-icon { color:#087e85 !important; background:#d9f5f2 !important; }
+.public-landing .landing-how li:nth-child(1)::before { color:#6733c6 !important; background:#eee5ff !important; }
+.public-landing .landing-how li:nth-child(2)::before { color:#0876a5 !important; background:#def4ff !important; }
+.public-landing .landing-how li:nth-child(3)::before { color:#08784d !important; background:#d9f7e9 !important; }
+.public-landing .landing-faq summary::after { color:#7042d2 !important; }
+.public-landing .landing-footer {
+  background:#f3edff !important;
+  border-top:1px solid #e5d9fb !important;
+}
+.public-landing .landing-section:nth-of-type(even) {
+  background:#fcfaff !important;
+}
+@media (prefers-reduced-motion:reduce) {
+  .public-landing .landing-feature-card { transition:none !important; }
+}
