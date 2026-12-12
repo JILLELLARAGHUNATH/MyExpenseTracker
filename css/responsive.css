@@ -1,0 +1,417 @@
+/* =====================================================
+   RESPONSIVE LAYOUT SYSTEM
+   Covers landing, sign-in, dashboard, forms, charts and dialogs.
+===================================================== */
+html { width: 100%; min-width: 320px; scroll-behavior: smooth; }
+body { width: 100%; min-width: 320px; overflow-x: hidden; }
+img, svg, canvas, video { max-width: 100%; }
+button, input, select, textarea { max-width: 100%; }
+button { touch-action: manipulation; }
+#dashboardScreen, #dashboardScreen * { min-width: 0; }
+#dashboardScreen .app-container {
+  width: min(100% - 40px, 1180px);
+  max-width: 1180px;
+  margin-inline: auto;
+  padding: 28px 0 36px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
+  align-items: start;
+  gap: 20px;
+}
+#dashboardScreen .app-container > .header,
+#dashboardScreen #homeBalanceSection,
+#dashboardScreen #homeActionsSection,
+#dashboardScreen #transactionsSection,
+#dashboardScreen #transactionForm,
+#dashboardScreen .app-container > footer { grid-column: 1 / -1; }
+#dashboardScreen .header { width: 100%; margin: 4px 0 2px; }
+#dashboardScreen #summaryMonthSection,
+#dashboardScreen #summaryChartSection { width: 100%; margin: 0; }
+#dashboardScreen #transactionsSection { width: 100%; }
+#dashboardScreen .balance-card { width: 100%; }
+#dashboardScreen .actions { width: 100%; margin: 0; }
+#dashboardScreen .chart-container { width: 100%; max-width: 100%; }
+#dashboardScreen .transaction-item,
+#dashboardScreen .transaction-card-content { min-width: 0; }
+.transaction-card-content > * { min-width: 0; overflow-wrap: anywhere; }
+.transaction-section-heading { flex-wrap: wrap; }
+.transaction-heading-text { flex: 1 1 180px; }
+.transaction-heading-actions { flex: 0 0 auto; }
+.filter-toggle-btn { flex: 0 0 auto; }
+.filter-container { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.form-card, .inline-edit-form { width: 100%; max-width: 100%; }
+.form-card form, .inline-edit-form { min-width: 0; }
+.form-card input, .form-card select,
+.inline-edit-form input, .inline-edit-form select,
+.app-dialog input { min-width: 0; }
+.summary-page, .summary-chart-section, .transactions,
+.balance-card, .form-card { min-width: 0; }
+#dashboardScreen footer { width: 100%; }
+.login-screen { min-height: 100svh; }
+.login-card { max-height: calc(100svh - 32px); overflow-y: auto; }
+.google-login-btn, #googleSignInButton { width: 100%; max-width: 100%; }
+#googleSignInButton > div { max-width: 100%; }
+.public-landing { width: 100%; overflow-x: clip; }
+.landing-header, .landing-hero, .landing-features,
+.landing-how, .landing-faq { min-width: 0; }
+.landing-hero > *, .landing-feature-card, .landing-how > * { min-width: 0; }
+.landing-hero h1, .landing-lead, .landing-feature-card p { overflow-wrap: anywhere; }
+.landing-preview { min-width: 0; }
+.landing-footer { flex-wrap: wrap; }
+.app-dialog, .confirm-dialog { max-height: calc(100svh - 32px); overflow-y: auto; }
+.mobile-bottom-nav { padding-bottom: calc(9px + env(safe-area-inset-bottom)); }
+
+@media (min-width: 1200px) {
+  #dashboardScreen .app-container { gap: 24px; padding-top: 34px; }
+  #dashboardScreen .balance-card { padding: 32px; }
+  #dashboardScreen .balance-card > h2 { font-size: clamp(34px, 3vw, 44px); }
+  #dashboardScreen .transactions { padding: 26px; }
+  #dashboardScreen .summary-page, #dashboardScreen .summary-chart-section { padding: 24px; }
+}
+@media (min-width: 701px) and (max-width: 900px) {
+  #dashboardScreen .app-container { width: min(100% - 32px, 860px); gap: 14px; }
+  #dashboardScreen .summary-page, #dashboardScreen .summary-chart-section,
+  #dashboardScreen .transactions { padding: 16px; }
+  .summary-stat-grid { gap: 12px 8px; }
+  .transaction-section-heading { gap: 8px; }
+  .transaction-heading-text { flex-basis: 150px; }
+}
+@media (max-width: 700px) {
+  #dashboardScreen .app-container {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 15px;
+    width: 100%;
+    max-width: 600px;
+    padding: 14px 14px calc(100px + env(safe-area-inset-bottom));
+  }
+  #dashboardScreen .app-container > * { width: 100%; }
+  #dashboardScreen .header { margin: 4px 0 5px; }
+  #dashboardScreen .balance-card { padding: clamp(18px, 5vw, 25px); }
+  #dashboardScreen .balance-card > h2 {
+    font-size: clamp(27px, 7vw, 36px);
+    overflow-wrap: anywhere;
+  }
+  #dashboardScreen .summary { gap: 12px; }
+  #dashboardScreen .summary-item { flex: 1 1 0; min-width: 0; }
+  #dashboardScreen .summary-item h3 { font-size: clamp(16px, 4.5vw, 20px); overflow-wrap: anywhere; }
+  #dashboardScreen .actions { gap: 10px; margin: 0; }
+  #dashboardScreen .actions button { min-width: 0; min-height: 48px; padding: 12px 8px; }
+  #dashboardScreen .summary-page, #dashboardScreen .summary-chart-section,
+  #dashboardScreen .transactions, #dashboardScreen .form-card { padding: 16px; }
+  #dashboardScreen .summary-page-heading,
+  #dashboardScreen .summary-section-heading { flex-wrap: wrap; }
+  #dashboardScreen .summary-month-picker { width: min(100%, 190px); }
+  #dashboardScreen .summary-month-picker input { width: 100%; }
+  #dashboardScreen .summary-metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #dashboardScreen .summary-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #dashboardScreen .chart-container,
+  #dashboardScreen .summary-chart-section .chart-container {
+    height: clamp(210px, 62vw, 280px);
+    max-width: 100%;
+  }
+  .transaction-section-heading { align-items: center; gap: 8px; }
+  .transaction-heading-text { flex: 1 1 100%; }
+  .transaction-heading-actions { margin-left: auto; }
+  .transaction-card-content { gap: 8px; padding: 12px; }
+  .filter-container { grid-template-columns: minmax(0, 1fr); }
+  #searchTransaction, #clearFilters { grid-column: auto; }
+  .form-actions { flex-wrap: wrap; }
+  .form-actions button { min-width: 0; }
+  .profile-account-card { padding: 15px; }
+  .profile-info-row { gap: 8px; }
+  .profile-info-row span { flex: 1 1 45%; }
+  .profile-info-row strong { flex: 1 1 55%; }
+  .login-screen { padding: 16px; }
+  .login-card { padding: 32px 22px; }
+  .landing-header { gap: 10px; }
+  .landing-header-cta { flex-shrink: 0; }
+}
+@media (max-width: 420px) {
+  #dashboardScreen .app-container { padding-inline: 11px; }
+  #dashboardScreen .transactions,
+  #dashboardScreen .summary-page,
+  #dashboardScreen .summary-chart-section,
+  #dashboardScreen .form-card { padding: 13px; }
+  #dashboardScreen .summary-metric { padding: 11px; }
+  #dashboardScreen .summary-stat-card { padding: 12px; }
+  .transaction-section-heading { gap: 7px; }
+  .transaction-download-btn, .filter-toggle-btn { min-height: 38px; padding: 8px 9px; }
+  .transaction-download-btn span, .filter-toggle-btn span { font-size: 11px; }
+  .transaction-card-content { min-height: 74px; }
+  .landing-header, .landing-hero, .landing-features,
+  .landing-how, .landing-faq { width: calc(100% - 26px); }
+  .landing-brand { font-size: 12px; }
+  .landing-header-cta { padding: 9px 10px; font-size: 11px; }
+  .landing-hero h1 { font-size: clamp(34px, 10vw, 42px); }
+  .landing-preview { padding: 16px; }
+  .preview-stats { grid-template-columns: 1fr; }
+  .preview-stats > div { grid-template-columns: 34px minmax(0, 1fr); }
+  .landing-footer { padding-inline: 13px; }
+}
+@media (max-width: 350px) {
+  #dashboardScreen .app-container { padding-inline: 9px; }
+  #dashboardScreen .actions { flex-direction: column; }
+  #dashboardScreen .actions button { width: 100%; }
+  #dashboardScreen .summary-metric-grid,
+  #dashboardScreen .summary-stat-grid { grid-template-columns: minmax(0, 1fr); }
+  .transaction-heading-actions { gap: 4px; }
+  .transaction-download-btn span { display: none; }
+  .login-card { padding: 26px 16px; }
+  .landing-brand > span:last-child { max-width: 130px; overflow-wrap: anywhere; }
+  .landing-header-cta { padding-inline: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}
+
+
+/* =====================================================
+   MOBILE OVERFLOW AND CUT-OFF FIXES
+   Keep these final rules after the original theme layers.
+===================================================== */
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+#dashboardScreen,
+#dashboardScreen *,
+.public-landing,
+.public-landing * {
+  box-sizing: border-box;
+}
+#dashboardScreen .app-container {
+  min-width: 0;
+}
+#dashboardScreen .header,
+#dashboardScreen .balance-card,
+#dashboardScreen .actions,
+#dashboardScreen .summary-page,
+#dashboardScreen .summary-chart-section,
+#dashboardScreen .transactions,
+#dashboardScreen .form-card,
+#dashboardScreen .profile-page {
+  min-width: 0;
+  max-width: 100%;
+}
+#dashboardScreen .summary-page-heading,
+#dashboardScreen .summary-section-heading,
+#dashboardScreen .transaction-section-heading {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+#dashboardScreen .summary-page-heading > *,
+#dashboardScreen .summary-section-heading > *,
+#dashboardScreen .transaction-section-heading > * {
+  min-width: 0;
+}
+#dashboardScreen .summary-metric strong,
+#dashboardScreen .summary-stat-grid strong,
+#dashboardScreen .profile-info-row strong,
+#dashboardScreen .transaction-card-content strong,
+#dashboardScreen .transaction-card-content span {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+#dashboardScreen .transaction-heading-actions {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+#dashboardScreen #transactionList,
+#dashboardScreen #categoryBreakdownList {
+  width: 100%;
+  min-width: 0;
+}
+#dashboardScreen .transaction-item {
+  width: 100%;
+  max-width: 100%;
+}
+#dashboardScreen .transaction-card-content {
+  width: 100%;
+}
+#dashboardScreen .form-card input,
+#dashboardScreen .form-card select,
+#dashboardScreen .inline-edit-form input,
+#dashboardScreen .inline-edit-form select,
+#dashboardScreen .filter-container input,
+#dashboardScreen .filter-container select {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+#dashboardScreen .chart-container canvas {
+  max-width: 100% !important;
+}
+.login-screen,
+.login-card {
+  min-width: 0;
+}
+.login-card {
+  width: min(100%, 400px);
+}
+.app-dialog,
+.confirm-dialog {
+  box-sizing: border-box;
+  width: min( calc(100vw - 28px), 420px );
+  max-width: calc(100vw - 28px);
+  max-height: min( calc(100dvh - 28px), 720px );
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.public-landing {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+}
+.public-landing .landing-header,
+.public-landing .landing-hero,
+.public-landing .landing-features,
+.public-landing .landing-how,
+.public-landing .landing-faq {
+  min-width: 0;
+  max-width: 100%;
+}
+.public-landing .landing-hero > *,
+.public-landing .landing-feature-card,
+.public-landing .landing-how > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.public-landing .landing-preview {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.public-landing .landing-primary-cta {
+  max-width: 100%;
+  white-space: normal;
+}
+.public-landing .landing-brand,
+.public-landing .landing-nav a {
+  min-width: 0;
+}
+.public-landing .landing-brand > span:last-child {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+  /* A later theme rule had restored a 360px second column. */
+  .public-landing .landing-hero {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 32px;
+  }
+  .public-landing .landing-preview {
+    justify-self: stretch;
+  }
+  .public-landing .landing-header {
+    flex-wrap: wrap;
+    row-gap: 10px;
+    padding-block: 12px;
+  }
+  .public-landing .landing-nav {
+    order: 3;
+    flex: 1 0 100%;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px 22px;
+    margin: 0;
+  }
+}
+@media (max-width: 700px) {
+  #dashboardScreen .app-container {
+    width: 100%;
+    max-width: 600px;
+    padding-left: max(11px, env(safe-area-inset-left));
+    padding-right: max(11px, env(safe-area-inset-right));
+    padding-bottom: calc(104px + env(safe-area-inset-bottom));
+  }
+  #dashboardScreen .summary-metric-grid,
+  #dashboardScreen .summary-stat-grid {
+    width: 100%;
+    min-width: 0;
+  }
+  #dashboardScreen .transaction-section-heading {
+    align-items: center;
+  }
+  #dashboardScreen .transaction-heading-text {
+    flex: 1 1 100%;
+    max-width: 100%;
+  }
+  #dashboardScreen .transaction-heading-actions {
+    margin-left: 0;
+  }
+  #dashboardScreen .filter-toggle-btn {
+    margin-left: auto;
+  }
+  #dashboardScreen .profile-account-card {
+    align-items: flex-start;
+  }
+  #dashboardScreen .profile-account-details {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .mobile-bottom-nav {
+    left: 0;
+    right: 0;
+    width: 100%;
+    padding-left: max(8px, env(safe-area-inset-left));
+    padding-right: max(8px, env(safe-area-inset-right));
+  }
+  .mobile-nav-item {
+    overflow: hidden;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 420px) {
+  .public-landing .landing-header {
+    column-gap: 8px;
+  }
+  .public-landing .landing-nav {
+    justify-content: space-between;
+    gap: 8px 12px;
+  }
+  .public-landing .landing-nav a {
+    font-size: 12px;
+  }
+  .public-landing .landing-hero h1 {
+    overflow-wrap: anywhere;
+    letter-spacing: -1.3px;
+  }
+  .public-landing .landing-preview {
+    padding: 16px;
+  }
+  #dashboardScreen .summary-page-heading {
+    align-items: flex-start;
+  }
+  #dashboardScreen .summary-month-picker {
+    flex: 1 1 100%;
+    max-width: 100%;
+  }
+  #dashboardScreen .summary-month-picker input {
+    min-width: 0;
+  }
+}
+@media (max-width: 350px) {
+  #dashboardScreen .transaction-download-btn span {
+    display: none;
+  }
+  #dashboardScreen .transaction-heading-actions {
+    gap: 5px;
+  }
+  #dashboardScreen .profile-info-row {
+    flex-wrap: wrap;
+  }
+  #dashboardScreen .profile-info-row span,
+  #dashboardScreen .profile-info-row strong {
+    flex: 1 1 100%;
+    text-align: left;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .public-landing .landing-preview {
+    animation: none !important;
+  }
+}
