@@ -1861,3 +1861,118 @@ footer {
 @media (prefers-reduced-motion:reduce) {
   .public-landing .landing-feature-card { transition:none !important; }
 }
+
+
+/* Landing page polish: remove visual clutter and add restrained motion */
+.public-landing .landing-header,
+.public-landing .landing-nav,
+.public-landing .landing-footer,
+.public-landing .landing-feature-card,
+.public-landing .landing-preview,
+.public-landing .landing-eyebrow,
+.public-landing .landing-header-cta {
+  outline:0;
+}
+.public-landing .landing-header,
+.public-landing .landing-nav {
+  border-bottom:0 !important;
+  box-shadow:0 5px 22px rgba(43,27,72,.045);
+}
+.public-landing .landing-eyebrow {
+  border:0 !important;
+}
+.public-landing .landing-header-cta {
+  border:0 !important;
+  box-shadow:inset 0 0 0 1px rgba(112,66,210,.12);
+}
+.public-landing .landing-preview {
+  border:0 !important;
+  box-shadow:0 24px 60px rgba(45,26,79,.14),0 5px 16px rgba(45,26,79,.05) !important;
+  animation:landingPreviewFloat 7s ease-in-out infinite;
+  will-change:transform;
+}
+.public-landing .landing-feature-card {
+  border:0 !important;
+  box-shadow:0 7px 24px rgba(45,26,79,.075) !important;
+  transition:transform .32s cubic-bezier(.2,.75,.25,1),box-shadow .32s ease !important;
+  will-change:transform;
+}
+.public-landing .landing-feature-card:hover {
+  transform:translateY(-7px) !important;
+  border:0 !important;
+  box-shadow:0 18px 34px rgba(65,39,111,.13) !important;
+}
+.public-landing .landing-feature-card .feature-icon {
+  transition:transform .32s cubic-bezier(.2,.75,.25,1),filter .32s ease !important;
+}
+.public-landing .landing-feature-card:hover .feature-icon {
+  transform:translateY(-3px) rotate(-5deg) scale(1.06);
+  filter:saturate(1.12);
+}
+.public-landing .landing-primary-cta {
+  position:relative;
+  overflow:hidden;
+  isolation:isolate;
+  transition:transform .25s ease,box-shadow .25s ease,background-color .25s ease !important;
+}
+.public-landing .landing-primary-cta::after {
+  content:"";
+  position:absolute;
+  inset:-40% auto -40% -55%;
+  width:38%;
+  transform:skewX(-20deg);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent);
+  transition:left .65s ease;
+  z-index:-1;
+}
+.public-landing .landing-primary-cta:hover {
+  transform:translateY(-2px);
+  box-shadow:0 12px 26px rgba(112,66,210,.3) !important;
+}
+.public-landing .landing-primary-cta:hover::after { left:125%; }
+.public-landing .landing-preview .preview-chart span {
+  transform-origin:bottom;
+  animation:landingBarRise .85s cubic-bezier(.2,.7,.2,1) both;
+}
+.public-landing .landing-preview .preview-chart span:nth-child(2) { animation-delay:.06s; }
+.public-landing .landing-preview .preview-chart span:nth-child(3) { animation-delay:.12s; }
+.public-landing .landing-preview .preview-chart span:nth-child(4) { animation-delay:.18s; }
+.public-landing .landing-preview .preview-chart span:nth-child(5) { animation-delay:.24s; }
+.public-landing .landing-preview .preview-chart span:nth-child(6) { animation-delay:.30s; }
+.public-landing .landing-preview .preview-chart span:nth-child(7) { animation-delay:.36s; }
+.public-landing .landing-preview .preview-chart span:nth-child(8) { animation-delay:.42s; }
+.public-landing .landing-hero-copy { animation:landingFadeUp .75s ease-out both; }
+.public-landing .landing-preview { animation:landingFadeUp .8s ease-out both,landingPreviewFloat 7s 1s ease-in-out infinite; }
+.public-landing .landing-section-heading { animation:landingFadeUp .7s ease-out both; }
+.public-landing .landing-faq details,
+.public-landing .landing-faq summary {
+  border-color:transparent !important;
+}
+.public-landing .landing-faq details {
+  border-bottom:1px solid rgba(105,65,198,.10) !important;
+}
+.public-landing .landing-footer { border-top:0 !important; }
+@keyframes landingFadeUp {
+  from { opacity:0; transform:translateY(18px); }
+  to { opacity:1; transform:translateY(0); }
+}
+@keyframes landingPreviewFloat {
+  0%,100% { transform:translateY(0); }
+  50% { transform:translateY(-8px); }
+}
+@keyframes landingBarRise {
+  from { transform:scaleY(.15); opacity:.35; }
+  to { transform:scaleY(1); opacity:1; }
+}
+@media (hover:none) {
+  .public-landing .landing-feature-card:hover { transform:none !important; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .public-landing *,
+  .public-landing *::before,
+  .public-landing *::after {
+    animation:none !important;
+    transition:none !important;
+    scroll-behavior:auto !important;
+  }
+}
