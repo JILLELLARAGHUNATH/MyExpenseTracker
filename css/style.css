@@ -1507,3 +1507,84 @@ footer {
     .landing-header-cta,.landing-primary-cta,.landing-feature-card,.landing-nav a { transition:none; }
     .landing-header-cta:hover,.landing-primary-cta:hover,.landing-feature-card:hover { transform:none; }
 }
+
+
+/* PUBLIC LANDING PAGE — Purple + Indigo theme */
+.public-landing {
+  --landing-ink: #21163d;
+  --landing-muted: #71658b;
+  --landing-blue: #6941c6;
+  background:
+    radial-gradient(ellipse at 78% 7%, rgba(139, 92, 246, .16), transparent 32rem),
+    radial-gradient(ellipse at 8% 35%, rgba(99, 102, 241, .09), transparent 28rem),
+    linear-gradient(180deg, #fcfaff 0%, #f7f3ff 54%, #fcfaff 100%);
+  color: var(--landing-ink);
+}
+.public-landing .landing-header { border-bottom-color: rgba(226, 215, 248, .8); }
+.public-landing .landing-brand { color: #261744; }
+.public-landing .landing-brand-mark {
+  background: linear-gradient(145deg, #8b5cf6, #5631b5);
+  box-shadow: 0 7px 18px rgba(105, 65, 198, .25);
+}
+.public-landing .landing-nav a:hover,
+.public-landing .landing-eyebrow { color: #6941c6; }
+.public-landing .landing-header-cta {
+  color: #5932a8; border-color: #e3d7fb; background: #fff;
+}
+.public-landing .landing-header-cta:hover { color: #4c269b; background: #f3edff; }
+.public-landing .landing-eyebrow {
+  border-color: #e5d9ff; background: rgba(245, 239, 255, .9);
+}
+.public-landing .landing-eyebrow::before {
+  background: #8b5cf6; box-shadow: 0 0 0 4px #eadfff;
+}
+.public-landing .landing-hero h1,
+.public-landing .landing-section-heading h2,
+.public-landing .landing-how h2 { color: #21163d; }
+.public-landing .landing-primary-cta {
+  background: linear-gradient(135deg, #8b5cf6, #5b35bd);
+  box-shadow: 0 12px 24px rgba(105, 65, 198, .24);
+}
+.public-landing .landing-primary-cta:hover {
+  background: linear-gradient(135deg, #7847e8, #4d2ba9);
+  box-shadow: 0 15px 28px rgba(105, 65, 198, .29);
+}
+.public-landing .landing-preview {
+  border-color: #e8def8;
+  box-shadow: 0 28px 80px rgba(67, 42, 112, .13), 0 3px 10px rgba(67, 42, 112, .04);
+}
+.public-landing .landing-preview::before {
+  background: linear-gradient(135deg, #e9ddff, #f1edff);
+}
+.public-landing .preview-chart span {
+  background: linear-gradient(180deg, #c4a8ff 0%, #7548dc 100%);
+}
+.public-landing .income-icon { color: #16856a; background: #def7ee; }
+.public-landing .expense-icon { color: #c24170; background: #ffe6ef; }
+.public-landing .landing-feature-card {
+  border-color: #e9e1f5;
+  background: linear-gradient(155deg, #fff 0%, #fdfbff 100%);
+  box-shadow: 0 5px 16px rgba(67, 42, 112, .035);
+}
+.public-landing .landing-feature-card:hover {
+  border-color: #d5c2f5;
+  box-shadow: 0 15px 32px rgba(91, 53, 189, .10);
+}
+.public-landing .feature-icon {
+  border-color: #e6d9ff;
+  color: #6941c6;
+  background: linear-gradient(145deg, #f7f2ff, #eee5ff);
+}
+.public-landing .landing-how li { color: #6941c6; }
+.public-landing .landing-how li::before {
+  background: #f0e9ff; color: #6941c6;
+}
+.public-landing .landing-faq details { border-color: #e9e1f5; }
+.public-landing .landing-faq summary::after { color: #6941c6; }
+.public-landing .landing-features,
+.public-landing .landing-how,
+.public-landing .landing-faq { border-top-color: #ece5f5; }
+.public-landing .landing-footer {
+  border-top-color: #e9e1f5;
+  background: rgba(255, 255, 255, .88);
+}
